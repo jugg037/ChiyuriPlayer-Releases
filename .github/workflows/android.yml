@@ -2150,7 +2150,7 @@ jobs:
           grep -F 'coerceIn(0, 602)' app/src/main/java/com/chiyuri/player/AudioEffectsSettings.kt
           grep -F 'boostIsClampedToTwoHundredPercentTotal' app/src/test/java/com/chiyuri/player/PlaceholderTest.kt
           grep -F 'coerceIn(0, 100)' app/src/main/java/com/chiyuri/player/VolumeIndicator.kt
-          grep -F 'boostPercent / 200f' app/src/main/java/com/chiyuri/player/VolumeIndicator.kt
+          grep -F 'boostPercent / 100f' app/src/main/java/com/chiyuri/player/VolumeIndicator.kt
           grep -F 'READ_MEDIA_VISUAL_USER_SELECTED' app/src/main/AndroidManifest.xml
           grep -F 'fun hasMediaPermission()' app/src/main/java/com/chiyuri/player/MainActivity.kt
           test -s app/src/test/java/com/chiyuri/player/M3uPlaylistCodecTest.kt
@@ -2227,7 +2227,7 @@ jobs:
           grep -F 'steps = 39' "$MAIN"
           grep -F 'coerceIn(1f, 3f)' "$SETTINGS"
           grep -F 'coerceIn(0, 954)' "$SETTINGS"
-          grep -F 'boostPercent / 100f' "$VOLUME"
+          grep -F 'boostPercent / 200f' "$VOLUME"
           grep -F 'coerceIn(0, 200)' "$VOLUME"
           grep -F 'boostIsClampedToTwoHundredPercentAboveBaseVolume' "$TESTS"
           grep -F 'assertEquals(954, volumeBoostToMillibels(3f))' "$TESTS"
