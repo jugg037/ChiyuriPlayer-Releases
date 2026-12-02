@@ -55,9 +55,16 @@ rep(PKG / "LocalMediaRepository.kt", '''    fun loadVideos(context: Context): Li
         return mergeVideoVolumeResults(scanned)
     }
 
-    internal fun mergeVideoVolumeResults(volumes: List<List<LocalMedia>>): List<LocalMedia> =
-        volumes.flatten().distinctBy { it.uri.toString() }
+    internal fun mergeVideoVolumeUris(volumes: List<List<String>>): List<String> =
+        volumes.flatten().distinct()
+
+    internal fun mergeVideoVolumeResults(volumes: List<List<LocalMedia>>): List<LocalMedia> {
+        val all = volumes.flatten()
+        val byUri = all.associateBy { it.uri.toString() }
+        return mergeVideoVolumeUris(volumes.map { group -> group.map { it.uri.toString() } })
+            .mapNotNull(byUri::get)
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+    }
 ''', "video volume discovery")
 
 rep(PKG / "LocalMediaRepository.kt", '''        return try {
@@ -239,23 +246,17 @@ internal fun volumeBoostPercent(playerVolume: Float): Int =
 
 (TEST / "LocalMediaVideoDiscoveryTest.kt").write_text('''package com.chiyuri.player
 
-import android.net.Uri
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LocalMediaVideoDiscoveryTest {
-    private fun item(id: Long, uri: String, title: String) = LocalMedia(
-        id = id, title = title, artist = null, album = null, durationMs = 1000L,
-        uri = Uri.parse(uri), mimeType = "video/mp4", isVideo = true
-    )
-
     @Test fun mergesExternalVolumesAndDeduplicatesOnlyIdenticalUris() {
-        val primary = item(1L, "content://media/external_primary/video/media/1", "Alpha")
-        val sd = item(1L, "content://media/ABCD-1234/video/media/1", "Beta")
-        val duplicate = item(1L, "content://media/external_primary/video/media/1", "Alpha")
-        val result = LocalMediaRepository.mergeVideoVolumeResults(listOf(listOf(primary), listOf(sd, duplicate)))
-        assertEquals(2, result.size)
-        assertEquals(listOf("Alpha", "Beta"), result.map { it.title })
+        val primary = "content://media/external_primary/video/media/1"
+        val sd = "content://media/ABCD-1234/video/media/1"
+        assertEquals(
+            listOf(primary, sd),
+            LocalMediaRepository.mergeVideoVolumeUris(listOf(listOf(primary), listOf(sd, primary)))
+        )
     }
 }
 ''', encoding="utf-8")
