@@ -2227,7 +2227,7 @@ jobs:
           grep -F 'steps = 39' "$MAIN"
           grep -F 'coerceIn(1f, 3f)' "$SETTINGS"
           grep -F 'coerceIn(0, 954)' "$SETTINGS"
-          grep -F 'boostPercent / 200f' "$VOLUME"
+          grep -F 'boostPercent / 100f' "$VOLUME"
           grep -F 'coerceIn(0, 200)' "$VOLUME"
           grep -F 'boostIsClampedToTwoHundredPercentAboveBaseVolume' "$TESTS"
           grep -F 'assertEquals(954, volumeBoostToMillibels(3f))' "$TESTS"
