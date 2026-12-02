@@ -138,7 +138,11 @@ vs = volume.read_text(encoding="utf-8")
 formula = "AudioEffectsSettings.load(context).playerVolume"
 if vs.count(formula) != 2:
     raise SystemExit(f"patch_0472 volume indicator: expected 2 static preference reads, found {vs.count(formula)}")
-vs = vs.replace(formula, "rememberReactivePlayerVolume(context)")
+vs = vs.replace(formula, "livePlayerVolume")
+context_anchor = "    val context = LocalContext.current"
+if vs.count(context_anchor) < 1:
+    raise SystemExit("patch_0472 volume indicator: LocalContext composable anchor missing")
+vs = vs.replace(context_anchor, context_anchor + "\\n    val livePlayerVolume = rememberReactivePlayerVolume(context)")
 vs += '''
 
 @Composable
