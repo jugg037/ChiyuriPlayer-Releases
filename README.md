@@ -4,13 +4,13 @@
 
 ## Актуальный релиз: 0.5.9
 
-- **Версия приложения:** 0.5.9
-- **versionCode:** 345
-- **Релиз:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/tag/v0.5.9
-- **APK:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/download/v0.5.9/app-release.apk
-- **SHA-256:** `f8a5fccf0f17de3e9bf83a58a81277dffa479958440fb3d13cc86a9affcaceaf`
+- **Версия приложения:** 0.6.1
+- **versionCode:** 445
+- **Релиз:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/tag/v0.6.1
+- **APK:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/download/v0.6.1/app-release.apk
+- **SHA-256:** будет опубликован после проверки сборки v0.6.1.
 
-В версии 0.5.9 добавлено обнаружение DLNA/UPnP медиасерверов в локальной сети через SSDP. Обнаружение ограничено локальными адресами; клиент не загружает содержимое найденных серверов и не выполняет произвольный HTTP-запрос к ним. Добавлены необходимые разрешения Android 17 / API 37 и Wi-Fi multicast permissions.
+В версии 0.6.1 исправлены отображение видеомини-плеера, обнаружение локальных видео, расположение управления субтитрами и реактивность индикатора усиления громкости. Возможности сетевого воспроизведения, DLNA/UPnP, аудиоэффектов и Gothic-интерфейса сохранены.
 
 ## Основные возможности проекта
 
