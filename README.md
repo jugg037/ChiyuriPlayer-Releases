@@ -8,7 +8,8 @@
 - **versionCode:** 445
 - **Релиз:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/tag/v0.6.1
 - **APK:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/download/v0.6.1/app-release.apk
-- **SHA-256:** будет опубликован после проверки сборки v0.6.1.
+- **SHA-256:** `89c7ce9b84a007ccc9491f8ae6abd9cf3186cb0b7fcd7b89894c1efc36c159ca`
+- **Размер APK:** 63 181 181 байт
 
 В версии 0.6.1 исправлены отображение видеомини-плеера, обнаружение локальных видео, расположение управления субтитрами и реактивность индикатора усиления громкости. Возможности сетевого воспроизведения, DLNA/UPnP, аудиоэффектов и Gothic-интерфейса сохранены.
 
