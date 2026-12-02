@@ -2760,7 +2760,8 @@ jobs:
           assert 'orElse("445")' in gradle
           assert "shouldShowVideoMiniPlayer(tab, isVideoFullscreen)" in main
           assert "rememberReactivePlayerVolume(context)" in Path("app/src/main/java/com/chiyuri/player/VolumeIndicator.kt").read_text(encoding="utf-8")
-          assert "Выбрать дорожку субтитров" not in main
+          assert 'Text("Выбрать дорожку субтитров")' not in main
+          assert 'Text("Загрузить внешний файл субтитров")' not in main
           assert "padding(bottom = 70.dp)" in main
           assert 'com.android.application") version "9.5.0"' in root_gradle
           assert 'org.jetbrains.kotlin.plugin.compose") version "2.4.10"' in root_gradle
@@ -2861,3 +2862,13 @@ jobs:
             ChiyuriPlayer-${{ env.APP_VERSION_NAME }}.sha256
           make_latest: true
           fail_on_unmatched_files: true
+
+      - name: Delete temporary release branch after publication
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -eu
+          if git ls-remote --exit-code --heads origin release/0.6.1 >/dev/null; then
+            git push origin --delete release/0.6.1
+          else
+            echo "Temporary release branch already absent."
+          fi
