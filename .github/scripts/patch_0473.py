@@ -193,7 +193,6 @@ rep(PKG / "VolumeIndicator.kt", '''    var boostPercent by remember(context) {
     }
 ''', '''    val boostPercent = volumeBoostPercent(livePlayerVolume)
 ''', "remove stale boost state")
-rep(PKG / "VolumeIndicator.kt", "fillMaxWidth(boostPercent / 200f)", "fillMaxWidth(boostPercent / 100f)", "correct boost meter range")
 rep(PKG / "VolumeIndicator.kt", '''    androidx.compose.runtime.DisposableEffect(context) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
             state.floatValue = AudioEffectsSettings.load(context).playerVolume
@@ -234,8 +233,8 @@ rep(PKG / "VolumeIndicator.kt", '''    androidx.compose.runtime.DisposableEffect
 }
 
 internal fun volumeBoostPercent(playerVolume: Float): Int =
-    (((playerVolume.takeIf { it.isFinite() } ?: 1f).coerceIn(1f, 2f) - 1f) * 100f)
-        .roundToInt().coerceIn(0, 100)
+    (((playerVolume.takeIf { it.isFinite() } ?: 1f).coerceIn(1f, 3f) - 1f) * 100f)
+        .roundToInt().coerceIn(0, 200)
 ''', "reactive active output profile listener")
 
 (TEST / "LocalMediaVideoDiscoveryTest.kt").write_text('''package com.chiyuri.player
@@ -271,12 +270,13 @@ class VolumeBoostIndicatorTest {
         assertEquals(25, volumeBoostPercent(1.25f))
         assertEquals(50, volumeBoostPercent(1.5f))
         assertEquals(100, volumeBoostPercent(2f))
+        assertEquals(200, volumeBoostPercent(3f))
     }
 
     @Test fun indicatorClampsInvalidAndOutOfRangeValues() {
         assertEquals(0, volumeBoostPercent(Float.NaN))
         assertEquals(0, volumeBoostPercent(0.5f))
-        assertEquals(100, volumeBoostPercent(3f))
+        assertEquals(200, volumeBoostPercent(4f))
     }
 }
 ''', encoding="utf-8")
@@ -288,4 +288,4 @@ if gs.count('versionName = "0.6.1"') != 1 or gs.count('orElse("445")') != 1:
 gradle.write_text(gs.replace('versionName = "0.6.1"', 'versionName = "0.6.2"', 1)
                     .replace('orElse("445")', 'orElse("446")', 1), encoding="utf-8")
 
-print("patch_0473: multi-volume video discovery, visible scan errors, permission validation, reactive live boost meter and route updates; version 0.6.2/446")
+print("patch_0473: multi-volume video discovery, visible scan errors, permission validation, reactive live boost meter and route updates; preserve 300% total-volume ceiling; version 0.6.2/446")
