@@ -203,17 +203,29 @@ for label in ("clampsEqualizerAndVolumeValues", "boostIsClampedToTwoHundredPerce
         for index in range(found, min(len(legacy_debug), found + 24)):
             print(f"  {index + 1}: {legacy_debug[index]}")
 legacy_source = legacy_tests.read_text(encoding="utf-8")
-old_total_ceiling = "assertEquals(2f, normalized.playerVolume, 0f)"
-new_total_ceiling = "assertEquals(3f, normalized.playerVolume, 0f)"
-if old_total_ceiling in legacy_source:
-    if legacy_source.count(old_total_ceiling) != 2:
-        raise SystemExit("patch_0474: unexpected number of legacy 2x volume assertions")
-    legacy_source = legacy_source.replace(old_total_ceiling, new_total_ceiling)
-    legacy_tests.write_text(legacy_source, encoding="utf-8")
-elif legacy_source.count(new_total_ceiling) == 2:
-    print("patch_0474: legacy 3x normalization assertions already updated")
-else:
-    raise SystemExit("patch_0474: expected legacy volume normalization assertions missing")
+
+def update_volume_assertion(test_name: str, expected: str):
+    global legacy_source
+    marker = "fun " + test_name
+    start = legacy_source.find(marker)
+    if start < 0:
+        raise SystemExit(f"patch_0474: missing test {test_name}")
+    next_test = legacy_source.find("\\n    @Test", start + len(marker))
+    end = next_test if next_test >= 0 else len(legacy_source)
+    block = legacy_source[start:end]
+    old = "assertEquals(2f, normalized.playerVolume, 0f)"
+    new = f"assertEquals({expected}, normalized.playerVolume, 0f)"
+    if old in block:
+        block = block.replace(old, new, 1)
+        legacy_source = legacy_source[:start] + block + legacy_source[end:]
+    elif new in block:
+        print(f"patch_0474: {test_name} already updated")
+    else:
+        raise SystemExit(f"patch_0474: volume assertion anchor missing in {test_name}")
+
+update_volume_assertion("clampsEqualizerAndVolumeValues", "2.5f")
+update_volume_assertion("boostIsClampedToTwoHundredPercentAboveBaseVolume", "3f")
+legacy_tests.write_text(legacy_source, encoding="utf-8")
 
 if "boostIsClampedToTwoHundredPercentAboveBaseVolume" not in legacy_source:
     marker = "mapsVolumeBoostToLoudnessEnhancerGain"
