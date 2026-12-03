@@ -102,11 +102,21 @@ once(main, bottom, bottom + '''                }
 ''', "fullscreen controls fade container end")
 
 once(main,
-'''valueRange = 0f..2f,
-                    steps = 39''',
+'''value = (config.playerVolume - 1f).coerceIn(0f, 1f)''',
+'''value = (config.playerVolume - 1f).coerceIn(0f, 2f)''',
+"volume slider value range")
+
+once(main,
+'''valueRange = 0f..1f,
+                    steps = 19''',
 '''valueRange = 0f..2f,
                     steps = 19''',
 "volume slider ten-percent increments")
+
+once(main,
+'''Системная громкость телефона — до 100%; дополнительное усиление плеера — до +100% (до 200% общей громкости, 2x). Кнопки громкости телефона управляют обоими уровнями.''',
+'''Системная громкость телефона — до 100%; дополнительное усиление плеера — до +200% (до 300% общей громкости, 3x). Шаг регулировки — 10%. Кнопки громкости телефона управляют обоими уровнями.''',
+"volume boost range description")
 
 tests = TEST / "VolumeBoostIndicatorTest.kt"
 source = tests.read_text(encoding="utf-8")
