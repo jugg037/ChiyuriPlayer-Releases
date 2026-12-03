@@ -178,4 +178,14 @@ if 'orElse("447")' not in gradle_source:
         raise SystemExit("patch_0474: expected versionCode fallback 446 before updating to 447")
     gradle.write_text(gradle_source.replace('orElse("446")', 'orElse("447")', 1), encoding="utf-8")
 
+final_main = main.read_text(encoding="utf-8")
+final_test = tests.read_text(encoding="utf-8")
+print("patch_0474 markers:", {
+    "fullscreenControlsVisible": "fullscreenControlsVisible" in final_main,
+    "AnimatedVisibility": "AnimatedVisibility" in final_main,
+    "ten_percent_slider": "valueRange = 0f..2f,\\n                    steps = 19" in final_main,
+    "video_weighted_list": "onPlayQueue != null || isVideo" in final_main,
+    "volume_key_200": "coerceAtMost(3f)" in final_main,
+    "indicator_test": "indicatorMatchesTenPercentSliderIncrementsAcrossFullRange" in final_test
+})
 print("patch_0474: video list receives a weighted viewport; boost slider and hardware keys use 10% steps through +200%; fullscreen controls fade with native PlayerView controller visibility")
