@@ -63,9 +63,9 @@ main.write_text(source, encoding="utf-8")
 once(main,
 '''    var fullscreenVideoPortrait by rememberSaveable { mutableStateOf(false) }
     var videoResizeMode by rememberSaveable { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
-    var fullscreenControlsVisible by rememberSaveable { mutableStateOf(true) }
     val hostActivity''',
 '''    var fullscreenVideoPortrait by rememberSaveable { mutableStateOf(false) }
+    var videoResizeMode by rememberSaveable { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var fullscreenControlsVisible by rememberSaveable { mutableStateOf(true) }
     val hostActivity''',
 "fullscreen controls visibility state")
