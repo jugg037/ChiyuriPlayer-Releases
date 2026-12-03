@@ -50,7 +50,7 @@ replace_once(
 
     DisposableEffect(videoPlayerView, isVideoFullscreen) {
         val listener = PlayerView.ControllerVisibilityListener { visibility ->
-            fullscreenControlsVisible = visibility == View.VISIBLE
+            fullscreenControlsVisible = visibility == android.view.View.VISIBLE
         }
         videoPlayerView.setControllerVisibilityListener(listener)
         if (isVideoFullscreen) {
@@ -60,7 +60,7 @@ replace_once(
             fullscreenControlsVisible = false
         }
         onDispose {
-            videoPlayerView.setControllerVisibilityListener(null)
+            videoPlayerView.setControllerVisibilityListener(null as PlayerView.ControllerVisibilityListener?)
         }
     }
 ''',
