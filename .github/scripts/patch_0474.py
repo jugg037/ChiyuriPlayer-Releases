@@ -167,6 +167,12 @@ replace_once(
 
 gradle = Path("app/build.gradle.kts")
 gradle_source = gradle.read_text(encoding="utf-8")
+if gradle_source.count('versionName = "0.6.2"') != 1 or gradle_source.count('orElse("446")') != 1:
+    raise SystemExit("patch_0474: expected version baseline 0.6.2/446 after prior patches")
+gradle_source = gradle_source.replace('versionName = "0.6.2"', 'versionName = "0.6.3"', 1)
+gradle_source = gradle_source.replace('orElse("446")', 'orElse("447")', 1)
+gradle.write_text(gradle_source, encoding="utf-8")
+
 if 'orElse("447")' not in gradle_source:
     if gradle_source.count('orElse("446")') != 1:
         raise SystemExit("patch_0474: expected versionCode fallback 446 before updating to 447")
