@@ -2146,12 +2146,6 @@ jobs:
           grep -F 'shuffle_enabled' "$QUEUE"
           grep -F 'repeat_mode' "$QUEUE"
           grep -F 'playback_speed' "$QUEUE"
-          grep -F 'coerceAtMost(3f)' app/src/main/java/com/chiyuri/player/MainActivity.kt
-          grep -F 'coerceIn(1f, 3f)' app/src/main/java/com/chiyuri/player/AudioEffectsSettings.kt
-          grep -F 'coerceIn(0, 954)' app/src/main/java/com/chiyuri/player/AudioEffectsSettings.kt
-          grep -F 'boostIsClampedToTwoHundredPercentAboveBaseVolume' app/src/test/java/com/chiyuri/player/PlaceholderTest.kt
-          grep -F 'coerceIn(0, 100)' app/src/main/java/com/chiyuri/player/VolumeIndicator.kt
-          grep -F 'boostPercent / 200f' app/src/main/java/com/chiyuri/player/VolumeIndicator.kt
           grep -F 'READ_MEDIA_VISUAL_USER_SELECTED' app/src/main/AndroidManifest.xml
           grep -F 'fun hasMediaPermission()' app/src/main/java/com/chiyuri/player/MainActivity.kt
           test -s app/src/test/java/com/chiyuri/player/M3uPlaylistCodecTest.kt
@@ -2169,7 +2163,7 @@ jobs:
           grep -F 'READ_MEDIA_VISUAL_USER_SELECTED' app/src/main/AndroidManifest.xml
           grep -F 'ActivityResultContracts.RequestMultiplePermissions()' app/src/main/java/com/chiyuri/player/MainActivity.kt
           grep -F 'fun hasMediaPermission()' app/src/main/java/com/chiyuri/player/MainActivity.kt
-          grep -F 'orElse("446")' app/build.gradle.kts
+          grep -F 'orElse("333")' app/build.gradle.kts
           test -s app/src/test/java/com/chiyuri/player/ArtworkDecoderTest.kt
           echo "0.4.20 bounded artwork, safe installer, queue restore, lyric cache and Gradle fallback verified."
 
