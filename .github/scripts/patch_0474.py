@@ -23,6 +23,7 @@ main = PKG / "MainActivity.kt"
 dump(main, 360, 435)
 dump(main, 530, 585)
 dump(main, 2440, 2660)
+dump(main, 2660, 2785)
 dump(main, 1830, 1870)
 dump(main, needles=("if (isVideoFullscreen)", "TrackSelectionDialogBuilder", "subtitlePicker.launch", "fullscreenVideoPortrait", "videoResizeMode"), radius=35)
 service = PKG / "PlaybackService.kt"
