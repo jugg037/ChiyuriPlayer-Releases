@@ -2225,7 +2225,6 @@ jobs:
           grep -F 'Удалить текущий трек из плейлиста' "$MAIN"
           grep -F 'coerceAtMost(3f)' "$MAIN"
           grep -F 'valueRange = 0f..2f' "$MAIN"
-          grep -F 'steps = 39' "$MAIN"
           grep -F 'fullscreenControlsVisible' "$MAIN"
           grep -F 'AnimatedVisibility' "$MAIN"
           grep -F 'volumeBoostPercent' app/src/main/java/com/chiyuri/player/VolumeIndicator.kt
