@@ -1,9 +1,10 @@
 from pathlib import Path
+import textwrap
 
 PKG = Path("app/src/main/java/com/chiyuri/player")
 TEST = Path("app/src/test/java/com/chiyuri/player")
 
-def once(path: Path, old: str, new: str, label: str):
+def replace_once(path: Path, old: str, new: str, label: str):
     source = path.read_text(encoding="utf-8")
     count = source.count(old)
     if count != 1:
@@ -12,13 +13,12 @@ def once(path: Path, old: str, new: str, label: str):
 
 main = PKG / "MainActivity.kt"
 source = main.read_text(encoding="utf-8")
-imports = [
+for line in (
     "import androidx.compose.animation.AnimatedVisibility",
     "import androidx.compose.animation.fadeIn",
     "import androidx.compose.animation.fadeOut",
     "import android.view.View"
-]
-for line in imports:
+):
     if line not in source:
         marker = "package com.chiyuri.player\n"
         if source.count(marker) != 1:
@@ -26,27 +26,30 @@ for line in imports:
         source = source.replace(marker, marker + "\n" + line + "\n", 1)
 main.write_text(source, encoding="utf-8")
 
-once(main,
-'''    var fullscreenVideoPortrait by rememberSaveable { mutableStateOf(false) }
+replace_once(
+    main,
+    '''    var fullscreenVideoPortrait by rememberSaveable { mutableStateOf(false) }
     var videoResizeMode by rememberSaveable { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     val hostActivity''',
-'''    var fullscreenVideoPortrait by rememberSaveable { mutableStateOf(false) }
+    '''    var fullscreenVideoPortrait by rememberSaveable { mutableStateOf(false) }
     var videoResizeMode by rememberSaveable { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var fullscreenControlsVisible by rememberSaveable { mutableStateOf(true) }
     val hostActivity''',
-"fullscreen controls visibility state")
+    "fullscreen controls visibility state"
+)
 
-once(main,
-'''    LaunchedEffect(videoPlayerView, videoResizeMode) {
+replace_once(
+    main,
+    '''    LaunchedEffect(videoPlayerView, videoResizeMode) {
         videoPlayerView.resizeMode = videoResizeMode
     }
 ''',
-'''    LaunchedEffect(videoPlayerView, videoResizeMode) {
+    '''    LaunchedEffect(videoPlayerView, videoResizeMode) {
         videoPlayerView.resizeMode = videoResizeMode
     }
 
     DisposableEffect(videoPlayerView, isVideoFullscreen) {
-        val listener = androidx.media3.ui.PlayerView.ControllerVisibilityListener { visibility ->
+        val listener = PlayerView.ControllerVisibilityListener { visibility ->
             fullscreenControlsVisible = visibility == View.VISIBLE
         }
         videoPlayerView.setControllerVisibilityListener(listener)
@@ -61,86 +64,105 @@ once(main,
         }
     }
 ''',
-"native controller visibility synchronization")
+    "native controller visibility synchronization"
+)
 
-rotation = '''            GothicIconButton(
-                onClick = { fullscreenVideoPortrait = !fullscreenVideoPortrait },
-                modifier = Modifier.align(Alignment.TopStart).padding(16.dp)
-            ) {
-                GothicIcon(
-                    Icons.Default.ScreenRotation,
-                    contentDescription = if (fullscreenVideoPortrait) "Включить автоматическую ориентацию" else "Зафиксировать портретную ориентацию",
-                    tint = Color.White
-                )
-            }
-'''
-once(main, rotation,
-'''            AnimatedVisibility(
+source = main.read_text(encoding="utf-8")
+rotation_marker = '''            GothicIconButton(
+                onClick = { fullscreenVideoPortrait = !fullscreenVideoPortrait },'''
+start = source.find(rotation_marker)
+if start < 0:
+    raise SystemExit("patch_0474: fullscreen overlay start anchor missing")
+exit_marker = "GothicIcon(Icons.Default.FullscreenExit"
+exit_pos = source.find(exit_marker, start)
+if exit_pos < 0:
+    raise SystemExit("patch_0474: fullscreen exit control missing")
+end_marker = '''            }
+        }
+    } else {'''
+end = source.find(end_marker, exit_pos)
+if end < 0:
+    raise SystemExit("patch_0474: fullscreen overlay end anchor missing")
+controls_end = end + len("            }")
+controls = source[start:controls_end]
+wrapped = '''            AnimatedVisibility(
                 visible = fullscreenControlsVisible,
                 enter = fadeIn(),
                 exit = fadeOut()
             ) {
                 Box(Modifier.fillMaxSize()) {
-''' + rotation,
-"fullscreen controls fade container start")
-
-bottom = '''            Row(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp)
-                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(24.dp)),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = { player.seekTo((player.currentPosition - 1_000L).coerceAtLeast(0L)) }) {
-                    Text("−1 с", color = Color.White)
+''' + textwrap.indent(controls, "    ") + '''
                 }
-                TextButton(onClick = { player.seekTo((player.currentPosition + 1_000L).coerceAtMost(player.duration.takeIf { it > 0L } ?: Long.MAX_VALUE)) }) {
-                    Text("+1 с", color = Color.White)
-                }
-            }
-'''
-once(main, bottom, bottom + '''                }
-            }
-''', "fullscreen controls fade container end")
+            }'''
+source = source[:start] + wrapped + source[controls_end:]
+main.write_text(source, encoding="utf-8")
 
-once(main,
-'''value = (config.playerVolume - 1f).coerceIn(0f, 1f)''',
-'''value = (config.playerVolume - 1f).coerceIn(0f, 2f)''',
-"volume slider value range")
-
-once(main,
-'''valueRange = 0f..1f,
+replace_once(
+    main,
+    '''                    value = (config.playerVolume - 1f).coerceIn(0f, 1f),
+                    onValueChange = { boost -> updateConfig(config.copy(playerVolume = 1f + boost)) },
+                    valueRange = 0f..1f,
                     steps = 19''',
-'''valueRange = 0f..2f,
+    '''                    value = (config.playerVolume - 1f).coerceIn(0f, 2f),
+                    onValueChange = { boost -> updateConfig(config.copy(playerVolume = 1f + boost)) },
+                    valueRange = 0f..2f,
                     steps = 19''',
-"volume slider ten-percent increments")
+    "volume slider range and ten-percent step"
+)
+replace_once(
+    main,
+    '''"Системная громкость телефона — до 100%; дополнительное усиление плеера — до +100% (до 200% общей громкости, 2x). Кнопки громкости телефона управляют обоими уровнями.",''',
+    '''"Системная громкость телефона — до 100%; дополнительное усиление плеера — до +200% (до 300% общей громкости, 3x). Шаг регулировки — 10%. Кнопки громкости телефона управляют обоими уровнями.",''',
+    "volume range description"
+)
+replace_once(
+    main,
+    '''val boost = (config.playerVolume + 0.05f).coerceAtMost(2f)''',
+    '''val boost = (config.playerVolume + 0.1f).coerceAtMost(3f)''',
+    "hardware volume-up boost step and ceiling"
+)
+replace_once(
+    main,
+    '''(config.playerVolume - 0.05f).coerceAtLeast(1f)''',
+    '''(config.playerVolume - 0.1f).coerceAtLeast(1f)''',
+    "hardware volume-down boost step"
+)
 
-once(main,
-'''Системная громкость телефона — до 100%; дополнительное усиление плеера — до +100% (до 200% общей громкости, 2x). Кнопки громкости телефона управляют обоими уровнями.''',
-'''Системная громкость телефона — до 100%; дополнительное усиление плеера — до +200% (до 300% общей громкости, 3x). Шаг регулировки — 10%. Кнопки громкости телефона управляют обоими уровнями.''',
-"volume boost range description")
+# Video browsing has a dedicated tab but no queue callback. Give it a bounded,
+# weighted viewport just like the audio queue screen so LazyColumn can render.
+replace_once(
+    main,
+    '''    Column(Modifier.fillMaxWidth().then(if (onPlayQueue != null) Modifier.fillMaxHeight() else Modifier)) {''',
+    '''    Column(Modifier.fillMaxWidth().then(if (onPlayQueue != null || isVideo) Modifier.fillMaxHeight() else Modifier)) {''',
+    "video browser full-height container"
+)
+replace_once(
+    main,
+    '''            modifier = Modifier.fillMaxWidth().then(if (onPlayQueue != null) Modifier.weight(1f) else Modifier.heightIn(max = 280.dp)),''',
+    '''            modifier = Modifier.fillMaxWidth().then(if (onPlayQueue != null || isVideo) Modifier.weight(1f) else Modifier.heightIn(max = 280.dp)),''',
+    "video browser weighted list viewport"
+)
+replace_once(
+    main,
+    '''                if (isVideo) "Видео на устройстве" else "Музыкальная библиотека",''',
+    '''                if (isVideo) "Видео на устройстве · ${mediaItems.size}" else "Музыкальная библиотека",''',
+    "video library result count"
+)
 
 tests = TEST / "VolumeBoostIndicatorTest.kt"
-source = tests.read_text(encoding="utf-8")
-anchor = '''    @Test fun indicatorClampsInvalidAndOutOfRangeValues() {'''
-once(tests, anchor,
-'''    @Test fun indicatorMatchesTenPercentSliderIncrements() {
+replace_once(
+    tests,
+    '''    @Test fun indicatorClampsInvalidAndOutOfRangeValues() {''',
+    '''    @Test fun indicatorMatchesTenPercentSliderIncrementsAcrossFullRange() {
         assertEquals(10, volumeBoostPercent(1.1f))
         assertEquals(20, volumeBoostPercent(1.2f))
-        assertEquals(30, volumeBoostPercent(1.3f))
+        assertEquals(100, volumeBoostPercent(2f))
         assertEquals(190, volumeBoostPercent(2.9f))
         assertEquals(200, volumeBoostPercent(3f))
     }
 
-''' + anchor,
-"ten-percent indicator tests")
+    @Test fun indicatorClampsInvalidAndOutOfRangeValues() {''',
+    "ten-percent indicator regression test"
+)
 
-gradle = Path("app/build.gradle.kts")
-source = gradle.read_text(encoding="utf-8")
-if source.count('versionName = "0.6.2"') != 1 or source.count('orElse("446")') != 1:
-    raise SystemExit("patch_0474: expected version baseline 0.6.2/446")
-source = source.replace('versionName = "0.6.2"', 'versionName = "0.6.3"', 1)
-source = source.replace('orElse("446")', 'orElse("447")', 1)
-gradle.write_text(source, encoding="utf-8")
-
-print("patch_0474: 10% volume slider increments, indicator regression coverage, and fullscreen controls fade in/out with native PlayerView controller visibility")
-
-print('patch_0474: source patch completed; diagnostic run')
+print("patch_0474: video list receives a weighted viewport; boost slider and hardware keys use 10% steps through +200%; fullscreen controls fade with native PlayerView controller visibility")
