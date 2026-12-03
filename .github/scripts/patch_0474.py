@@ -175,6 +175,20 @@ replace_once(
     "full +200 percent audio gain regression"
 )
 
+backup_tests = TEST / "LibraryBackupManagerTest.kt"
+replace_once(
+    backup_tests,
+    'assertEquals(2.0, profile.getDouble("player_volume"), 0.001)',
+    'assertEquals(3.0, profile.getDouble("player_volume"), 0.001)',
+    "backup profile supports +200 percent boost"
+)
+replace_once(
+    backup_tests,
+    'assertEquals(2f, safe?.second?.playerVolume ?: 0f, 0f)',
+    'assertEquals(3f, safe?.second?.playerVolume ?: 0f, 0f)',
+    "backup sanitizer supports +200 percent boost"
+)
+
 legacy_tests = TEST / "PlaceholderTest.kt"
 legacy_source = legacy_tests.read_text(encoding="utf-8")
 if "boostIsClampedToTwoHundredPercentAboveBaseVolume" not in legacy_source:
