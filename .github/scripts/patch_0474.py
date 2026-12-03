@@ -1,6 +1,40 @@
 from pathlib import Path
 
 PKG = Path("app/src/main/java/com/chiyuri/player")
+
+def dump(path, start=None, end=None, needles=(), radius=12):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    print(f"===== SOURCE {path} ({len(lines)} lines) =====")
+    if start is not None:
+        for i in range(max(0, start-1), min(len(lines), end)):
+            print(f"{i+1:04d}: {lines[i]}")
+        return
+    selected = set()
+    for i, line in enumerate(lines):
+        if any(n in line for n in needles):
+            selected.update(range(max(0, i-radius), min(len(lines), i+radius+1)))
+    last = -2
+    for i in sorted(selected):
+        if i > last + 1: print("...")
+        print(f"{i+1:04d}: {lines[i]}")
+        last = i
+
+main = PKG / "MainActivity.kt"
+dump(main, 360, 435)
+dump(main, 530, 585)
+for path in PKG.glob("*.kt"):
+    content = path.read_text(encoding="utf-8")
+    if "fun LocalMediaBrowser" in content:
+        dump(path, needles=("fun LocalMediaBrowser", "fun scanMedia", "mediaItems", "LazyColumn", "items(mediaItems"), radius=16)
+    if "fun AudioEffectsScreen" in content:
+        dump(path, needles=("fun AudioEffectsScreen", "playerVolume", "Slider("), radius=12)
+    if path.name == "VolumeIndicator.kt":
+        dump(path, 1, len(content.splitlines()))
+raise SystemExit(0)
+
+from pathlib import Path
+
+PKG = Path("app/src/main/java/com/chiyuri/player")
 TEST = Path("app/src/test/java/com/chiyuri/player")
 
 def once(path: Path, old: str, new: str, label: str):
