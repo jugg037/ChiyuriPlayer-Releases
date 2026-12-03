@@ -28,7 +28,6 @@ for line in (
     "import androidx.compose.animation.AnimatedVisibility",
     "import androidx.compose.animation.fadeIn",
     "import androidx.compose.animation.fadeOut",
-    "import android.view.View"
 ):
     if line not in source:
         marker = "package com.chiyuri.player\n"
@@ -195,13 +194,6 @@ replace_if_old_or_new(
 )
 
 legacy_tests = TEST / "PlaceholderTest.kt"
-legacy_debug = legacy_tests.read_text(encoding="utf-8").splitlines()
-for label in ("clampsEqualizerAndVolumeValues", "boostIsClampedToTwoHundredPercentAboveBaseVolume"):
-    found = next((i for i, line in enumerate(legacy_debug) if label in line), None)
-    if found is not None:
-        print(f"PLACEHOLDER_TEST {label}:")
-        for index in range(found, min(len(legacy_debug), found + 24)):
-            print(f"  {index + 1}: {legacy_debug[index]}")
 legacy_source = legacy_tests.read_text(encoding="utf-8")
 
 def update_volume_assertion(test_name: str, expected: str):
@@ -287,28 +279,4 @@ gradle_source = gradle_source.replace('versionName = "0.6.2"', 'versionName = "0
 gradle_source = gradle_source.replace('orElse("446")', 'orElse("447")', 1)
 gradle.write_text(gradle_source, encoding="utf-8")
 
-if 'orElse("447")' not in gradle_source:
-    if gradle_source.count('orElse("446")') != 1:
-        raise SystemExit("patch_0474: expected versionCode fallback 446 before updating to 447")
-    gradle.write_text(gradle_source.replace('orElse("446")', 'orElse("447")', 1), encoding="utf-8")
-
-backup_tests = TEST / "LibraryBackupManagerTest.kt"
-for path in PKG.glob("*.kt"):
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if "playerVolume" in line and any(token in line for token in ("coerce", "bounded", "clamp")):
-            print(f"BOOST_SOURCE {path}:{number}: {line.strip()}")
-for number, line in enumerate(backup_tests.read_text(encoding="utf-8").splitlines(), 1):
-    if "playerVolume" in line or "profile" in line.lower():
-        print(f"BOOST_BACKUP_TEST {number}: {line.strip()}")
-
-final_main = main.read_text(encoding="utf-8")
-final_test = tests.read_text(encoding="utf-8")
-print("patch_0474 markers:", {
-    "fullscreenControlsVisible": "fullscreenControlsVisible" in final_main,
-    "AnimatedVisibility": "AnimatedVisibility" in final_main,
-    "ten_percent_slider": "valueRange = 0f..2f,\\n                    steps = 19" in final_main,
-    "video_weighted_list": "onPlayQueue != null || isVideo" in final_main,
-    "volume_key_200": "coerceAtMost(3f)" in final_main,
-    "indicator_test": "indicatorMatchesTenPercentSliderIncrementsAcrossFullRange" in final_test
-})
 print("patch_0474: video list receives a weighted viewport; boost slider and hardware keys use 10% steps through +200%; fullscreen controls fade with native PlayerView controller visibility")
