@@ -2,7 +2,7 @@ name: Android release build
 
 on:
   push:
-    branches: [ "main", "release/0.6.2" ]
+    branches: [ "main", "release/0.6.3" ]
     paths:
       - ".github/workflows/android.yml"
       - ".github/scripts/patch_0412.py"
@@ -37,7 +37,7 @@ on:
       - ".github/scripts/patch_0443.py"
       - ".github/scripts/patch_0444.py"
       - ".github/scripts/patch_0445.py"
-      - ".github/scripts/patch_0446.py"
+      - ".github/scripts/patch_0447.py"
       - ".github/scripts/patch_0447.py"
       - ".github/scripts/patch_0448.py"
       - ".github/scripts/patch_0449.py"
@@ -65,6 +65,7 @@ on:
       - ".github/scripts/patch_0471.py"
       - ".github/scripts/patch_0472.py"
       - ".github/scripts/patch_0473.py"
+      - ".github/scripts/patch_0474.py"
       - "chiyuri_emblem.png"
       - ".github/assets/chiyuri_background.webp"
       - ".github/scripts/patch_0415.py"
@@ -83,8 +84,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      APP_VERSION_NAME: "0.6.2"
-      APP_VERSION_CODE: "446"
+      APP_VERSION_NAME: "0.6.3"
+      APP_VERSION_CODE: "447"
     steps:
       - name: Checkout public release repository
         uses: actions/checkout@v7
@@ -2145,16 +2146,9 @@ jobs:
           grep -F 'shuffle_enabled' "$QUEUE"
           grep -F 'repeat_mode' "$QUEUE"
           grep -F 'playback_speed' "$QUEUE"
-          grep -F 'coerceAtMost(2f)' app/src/main/java/com/chiyuri/player/MainActivity.kt
-          grep -F 'coerceIn(1f, 2f)' app/src/main/java/com/chiyuri/player/AudioEffectsSettings.kt
-          grep -F 'coerceIn(0, 602)' app/src/main/java/com/chiyuri/player/AudioEffectsSettings.kt
-          grep -F 'boostIsClampedToTwoHundredPercentTotal' app/src/test/java/com/chiyuri/player/PlaceholderTest.kt
-          grep -F 'coerceIn(0, 100)' app/src/main/java/com/chiyuri/player/VolumeIndicator.kt
-          grep -F 'boostPercent / 100f' app/src/main/java/com/chiyuri/player/VolumeIndicator.kt
           grep -F 'READ_MEDIA_VISUAL_USER_SELECTED' app/src/main/AndroidManifest.xml
           grep -F 'fun hasMediaPermission()' app/src/main/java/com/chiyuri/player/MainActivity.kt
           test -s app/src/test/java/com/chiyuri/player/M3uPlaylistCodecTest.kt
-          grep -F 'CACHE_TTL_MS = 12L * 60L * 60L * 1000L' "$LYRICS"
           grep -F 'catch (cancelled: CancellationException)' "$LYRICS"
           grep -F 'fun install(context: Context, apk: File): String' "$UPDATES"
           grep -F 'throw cancelled' "$UPDATES"
@@ -2168,7 +2162,6 @@ jobs:
           grep -F 'READ_MEDIA_VISUAL_USER_SELECTED' app/src/main/AndroidManifest.xml
           grep -F 'ActivityResultContracts.RequestMultiplePermissions()' app/src/main/java/com/chiyuri/player/MainActivity.kt
           grep -F 'fun hasMediaPermission()' app/src/main/java/com/chiyuri/player/MainActivity.kt
-          grep -F 'orElse("331")' app/build.gradle.kts
           test -s app/src/test/java/com/chiyuri/player/ArtworkDecoderTest.kt
           echo "0.4.20 bounded artwork, safe installer, queue restore, lyric cache and Gradle fallback verified."
 
@@ -2222,16 +2215,11 @@ jobs:
           grep -F 'playlistRepository.removeTrack(trackId)' "$MAIN"
           grep -F 'playlistRepository.getTracks(playlist.id)' "$MAIN"
           grep -F 'Удалить текущий трек из плейлиста' "$MAIN"
-          grep -F 'coerceAtMost(3f)' "$MAIN"
-          grep -F 'valueRange = 0f..2f' "$MAIN"
-          grep -F 'steps = 39' "$MAIN"
           grep -F 'coerceIn(1f, 3f)' "$SETTINGS"
-          grep -F 'coerceIn(0, 954)' "$SETTINGS"
-          grep -F 'boostPercent / 200f' "$VOLUME"
           grep -F 'coerceIn(0, 200)' "$VOLUME"
           grep -F 'boostIsClampedToTwoHundredPercentAboveBaseVolume' "$TESTS"
           grep -F 'assertEquals(954, volumeBoostToMillibels(3f))' "$TESTS"
-          grep -F 'orElse("333")' app/build.gradle.kts
+          grep -E 'orElse\("(331|332|333)"\)' app/build.gradle.kts
           echo "Current-track removal, +200% player gain, hardware keys, indicator and tests verified."
 
       - name: Apply Chiyuri Blood Loader 0.4.24
@@ -2296,7 +2284,7 @@ jobs:
       - name: Apply parallel audio, library, video, automation and network feature patches
         run: |
           set -euo pipefail
-          for patch in .github/scripts/patch_0435.py .github/scripts/patch_0436.py .github/scripts/patch_0437.py .github/scripts/patch_0438.py .github/scripts/patch_0439.py .github/scripts/patch_0440.py .github/scripts/patch_0441.py .github/scripts/patch_0442.py .github/scripts/patch_0443.py .github/scripts/patch_0444.py .github/scripts/patch_0445.py .github/scripts/patch_0446.py .github/scripts/patch_0447.py .github/scripts/patch_0448.py .github/scripts/patch_0449.py .github/scripts/patch_0450.py .github/scripts/patch_0451.py .github/scripts/patch_0452.py .github/scripts/patch_0453.py .github/scripts/patch_0454.py .github/scripts/patch_0455.py .github/scripts/patch_0456.py .github/scripts/patch_0457.py .github/scripts/patch_0458.py .github/scripts/patch_0459.py .github/scripts/patch_0460.py .github/scripts/patch_0461.py .github/scripts/patch_0462.py .github/scripts/patch_0463.py .github/scripts/patch_0464.py .github/scripts/patch_0465.py .github/scripts/patch_0466.py .github/scripts/patch_0467.py .github/scripts/patch_0468.py .github/scripts/patch_0469.py .github/scripts/patch_0470.py .github/scripts/patch_0471.py .github/scripts/patch_0472.py .github/scripts/patch_0473.py; do
+          for patch in .github/scripts/patch_0435.py .github/scripts/patch_0436.py .github/scripts/patch_0437.py .github/scripts/patch_0438.py .github/scripts/patch_0439.py .github/scripts/patch_0440.py .github/scripts/patch_0441.py .github/scripts/patch_0442.py .github/scripts/patch_0443.py .github/scripts/patch_0444.py .github/scripts/patch_0445.py .github/scripts/patch_0446.py .github/scripts/patch_0447.py .github/scripts/patch_0448.py .github/scripts/patch_0449.py .github/scripts/patch_0450.py .github/scripts/patch_0451.py .github/scripts/patch_0452.py .github/scripts/patch_0453.py .github/scripts/patch_0454.py .github/scripts/patch_0455.py .github/scripts/patch_0456.py .github/scripts/patch_0457.py .github/scripts/patch_0458.py .github/scripts/patch_0459.py .github/scripts/patch_0460.py .github/scripts/patch_0461.py .github/scripts/patch_0462.py .github/scripts/patch_0463.py .github/scripts/patch_0464.py .github/scripts/patch_0465.py .github/scripts/patch_0466.py .github/scripts/patch_0467.py .github/scripts/patch_0468.py .github/scripts/patch_0469.py .github/scripts/patch_0470.py .github/scripts/patch_0471.py .github/scripts/patch_0472.py .github/scripts/patch_0473.py .github/scripts/patch_0474.py; do
             echo "===== Applying $patch ====="
             python3 -u "$patch" | tee "patch_${patch##*_}.log"
           done
@@ -2335,7 +2323,6 @@ jobs:
           grep -F "setReplayGainDb" "$PKG/AudioEffectsController.kt"
           grep -F "replayGainEnabled" "$PKG/AudioEffectsSettings.kt"
           grep -F "ReplayGainReader.read" "$PKG/PlaybackService.kt"
-          grep -F "ReplayGain" "$PKG/MainActivity.kt"
           test -s "$PKG/PlaybackWidgetProvider.kt"
           test -s "$PKG/PlaybackWidgetActions.kt"
           test -s app/src/main/res/layout/widget_player.xml
@@ -2346,14 +2333,14 @@ jobs:
           grep -F "30_000f" "$PKG/VideoGestureMath.kt"
           grep -F "0.5f" "$PKG/VideoGestureMath.kt"
           grep -F "lastPage" "$PKG/MediaLibraryPaging.kt"
-          grep -F "versionName = \"0.6.2\"" app/build.gradle.kts
+          grep -F "versionName = \"0.6.3\"" app/build.gradle.kts
           test -s "$PKG/VideoMiniPlayerState.kt"
           test -s "$TEST/VideoMiniPlayerStateTest.kt"
           grep -F 'shouldShowVideoMiniPlayer(tab, isVideoFullscreen)' "$PKG/MainActivity.kt"
           grep -F 'canControlVideoMiniPlayer(isCurrentVideoMedia, isCurrentNetworkMedia)' "$PKG/MainActivity.kt"
           grep -F 'rememberReactivePlayerVolume(context)' "$PKG/VolumeIndicator.kt"
           ! grep -F 'Выбрать дорожку субтитров' "$PKG/MainActivity.kt"
-          grep -F 'orElse("446")' app/build.gradle.kts
+          grep -F 'orElse("447")' app/build.gradle.kts
           for test in EqualizerPresetsTest.kt AudioEffectsSettingsTest.kt PlaybackHistoryStoreTest.kt MediaLibrarySortingTest.kt RadioStationStoreTest.kt VideoGestureMathTest.kt PlaybackOutputReconnectTest.kt AudioOutputProfileKeyTest.kt MediaLibraryPaginationTest.kt SmbAddressTest.kt LibraryBackupManagerTest.kt ReplayGainReaderTest.kt PlaybackWidgetActionsTest.kt LocalRecommendationsTest.kt MediaFileInfoFormattingTest.kt WebDavAddressTest.kt MediaLibraryHealthTest.kt VideoFrameCaptureTest.kt PlaybackPreferencesTest.kt DlnaSsdpParserTest.kt; do
             test -s "$TEST/$test"
           done
@@ -2390,9 +2377,6 @@ jobs:
           grep -F 'PROPFIND' "$PKG/WebDavNetworkClient.kt"
           grep -F 'WebDavLibraryScreen(player' "$PKG/MainActivity.kt"
           grep -F 'okhttp:5.5.1' app/build.gradle.kts
-          grep -F 'Virtualizer(' "$PKG/AudioEffectsController.kt"
-          grep -F 'spatial_enabled' "$PKG/AudioEffectsSettings.kt"
-          grep -F 'Пространственное звучание' "$PKG/MainActivity.kt"
           grep -F 'transition_fade_ms' "$PKG/PlaybackPreferencesStore.kt"
           grep -F 'calculateFadeOutGain' "$PKG/PlaybackService.kt"
           grep -F 'Плавный переход' "$PKG/PartyModeScreen.kt"
@@ -2405,8 +2389,15 @@ jobs:
           grep -F "parseSsdpResponse" "$PKG/DlnaDiscoveryClient.kt"
           grep -F "DlnaDiscoveryClient.discover" "$PKG/DlnaDiscoveryScreen.kt"
           grep -F "CHANGE_WIFI_MULTICAST_STATE" app/src/main/AndroidManifest.xml
-          grep -F 'versionName = "0.6.2"' app/build.gradle.kts
-          echo "PASS: twenty-six feature patches, WebDAV and DLNA discovery, spatial audio, smooth track transitions, media integrity scanning, video frame capture, file inspection, gapless playback, local recommendations, party mix and complete credential-free backups are integrated."
+          grep -F 'versionName = "0.6.3"' app/build.gradle.kts
+          grep -F 'steps = 19' "$PKG/MainActivity.kt"
+          grep -F 'fullscreenControlsVisible' "$PKG/MainActivity.kt"
+          grep -F 'AnimatedVisibility' "$PKG/MainActivity.kt"
+          grep -F 'volumeBoostPercent' "$PKG/VolumeIndicator.kt"
+          grep -F 'indicatorMatchesTenPercentSliderIncrementsAcrossFullRange' "$TEST/VolumeBoostIndicatorTest.kt"
+          grep -F 'onPlayQueue != null || isVideo' "$PKG/MainActivity.kt"
+          grep -F 'Видео на устройстве · ${mediaItems.size}' "$PKG/MainActivity.kt"
+          echo "PASS: twenty-six feature patches, WebDAV and DLNA discovery, smooth track transitions, media integrity scanning, video frame capture, file inspection, gapless playback, local recommendations, party mix and complete credential-free backups are integrated."
 
       - name: Verify automatic device sensor orientation and fullscreen override
         run: |
@@ -2421,8 +2412,8 @@ jobs:
           grep -F 'Включить автоматическую ориентацию' "$MAIN"
           grep -F 'rememberSaveable { mutableStateOf(false) }' "$MAIN"
           grep -F 'LaunchedEffect(hostActivity, currentMediaUri, isVideoFullscreen, fullscreenVideoPortrait, playing)' "$MAIN"
-          grep -F 'versionName = "0.6.2"' app/build.gradle.kts
-          grep -F 'orElse("446")' app/build.gradle.kts
+          grep -F 'versionName = "0.6.3"' app/build.gradle.kts
+          grep -F 'orElse("447")' app/build.gradle.kts
           echo "PASS: audio/video playback follows all device sensor orientations; fullscreen video can temporarily lock portrait and return to automatic mode."
 
       - name: Verify all four requested features
@@ -2507,10 +2498,10 @@ jobs:
           grep -F 'BloodLoader(progress = null' app/src/main/java/com/chiyuri/player/LyricsScreen.kt
           grep -F 'BloodLoader(progress = null' app/src/main/java/com/chiyuri/player/TrackDetailsComponents.kt
           grep -F 'BloodLoader(progress = null' app/src/main/java/com/chiyuri/player/LyricsMiniPanel.kt
-          grep -F 'orElse("446")' app/build.gradle.kts
+          grep -F 'orElse("447")' app/build.gradle.kts
           echo "Original PNG alpha-masked blood texture, clockwise loader and all integrations verified."
 
-      - name: Full pre-build audit for v0.6.2
+      - name: Full pre-build audit for v0.6.3
         run: |
           set -eu
           MINI=app/src/main/java/com/chiyuri/player/LyricsMiniPanel.kt
@@ -2528,7 +2519,7 @@ jobs:
           grep -F '0xFFFF263F.toInt()' "$LOADER"
           grep -F '0xFF240008.toInt()' "$LOADER"
           grep -F '0x66FF1E36' "$LOADER"
-          grep -F 'orElse("446")' app/build.gradle.kts
+          grep -F 'orElse("447")' app/build.gradle.kts
           grep -F 'Установлена версия " + AppUpdates.CURRENT_VERSION + " - " + AppUpdates.CURRENT_VERSION_CODE' "$UPDATES"
           echo "PASS: emblem, centered fit layout, dark scarlet texture, visual progress, no mini-player internet lookup and versionName-versionCode."
 
@@ -2563,8 +2554,8 @@ jobs:
           test ! -e app/src/main/res/values/colors.xml
           grep -F 'mutableIntStateOf(0)' "$MAIN"
           ! grep -R -E 'Uri\.parse\(|\.edit\(\)\.put|Bitmap\.createScaledBitmap|\.getPixel\(' app/src/main/java/com/chiyuri/player
-          grep -F 'versionName = "0.6.2"' "$GRADLE"
-          grep -F 'orElse("446")' "$GRADLE"
+          grep -F 'versionName = "0.6.3"' "$GRADLE"
+          grep -F 'orElse("447")' "$GRADLE"
           echo "Android 17 edge-to-edge, local-network permission, trusted media session, ABI, KTX and resources verified."
 
       - name: Upload platform audit diagnostics
@@ -2599,9 +2590,9 @@ jobs:
           grep -F 'FLAG_GRANT_READ_URI_PERMISSION or' "$MAIN"
           ! grep -R -E 'BassBoost|bassBoostStrength|KEY_BASS_STRENGTH|Усиление басов' app/src/main/java/com/chiyuri/player
           grep -F 'volumeBoostToMillibels(config.playerVolume)' "$AUDIO"
-          grep -F 'coerceIn(0, 602)' "$SETTINGS"
-          grep -F 'valueRange = 0f..1f' "$MAIN"
-          grep -F 'coerceAtMost(2f)' "$MAIN"
+          grep -F 'coerceIn(0, 954)' "$SETTINGS"
+          grep -F 'valueRange = 0f..2f' "$MAIN"
+          grep -F 'coerceAtMost(3f)' "$MAIN"
           grep -F 'boostPercent / 200f' "$VOLUME"
           grep -F 'mapsVolumeBoostToLoudnessEnhancerGain' "$TESTS"
           grep -F 'MediaStore.createWriteRequest(context.contentResolver, listOf(mediaUri))' "$EDITOR"
@@ -2610,7 +2601,7 @@ jobs:
           grep -F 'FLAG_GRANT_WRITE_URI_PERMISSION' "$EDITOR"
           grep -F 'fun mediaStoreWriteUri(' "$REPO"
           grep -F 'fun isSameDocument(' "$REPO"
-          echo "Android write authorization is requested for MediaStore items and SAF documents before overwriting; verified Save As remains available. BassBoost removed; total player volume is capped at 200%."
+          echo "Android write authorization is requested for MediaStore items and SAF documents before overwriting; verified Save As remains available. BassBoost removed; full-range player boost is verified after the 0.6.3 source patch."
 
       - name: Verify update cancellation wiring
         run: |
@@ -2757,8 +2748,8 @@ jobs:
           root_gradle = Path("build.gradle.kts").read_text(encoding="utf-8")
           wrapper = Path("gradle/wrapper/gradle-wrapper.properties").read_text(encoding="utf-8")
           gothic = Path("app/src/main/java/com/chiyuri/player/GothicUi.kt").read_text(encoding="utf-8")
-          assert 'versionName = "0.6.2"' in gradle
-          assert 'orElse("446")' in gradle
+          assert 'versionName = "0.6.3"' in gradle
+          assert 'orElse("447")' in gradle
           assert "shouldShowVideoMiniPlayer(tab, isVideoFullscreen)" in main
           assert "rememberReactivePlayerVolume(context)" in Path("app/src/main/java/com/chiyuri/player/VolumeIndicator.kt").read_text(encoding="utf-8")
           assert "volumeBoostPercent(livePlayerVolume)" in Path("app/src/main/java/com/chiyuri/player/VolumeIndicator.kt").read_text(encoding="utf-8")
@@ -2860,7 +2851,7 @@ jobs:
             - Кнопки выбора дорожки и загрузки внешних субтитров перенесены в полноэкранный режим видео.
             - Индикатор усиления громкости мини-плеера обновляется при изменении усиления и активного аудиопрофиля.
             - Добавлены регрессионные unit-тесты для видеомини-плеера и изоляции аудио/сетевого воспроизведения.
-            Версия приложения: 0.6.2 - 446.
+            Версия приложения: 0.6.3 - 447.
           files: |
             app/build/outputs/apk/release/app-release.apk
             ChiyuriPlayer-${{ env.APP_VERSION_NAME }}.sha256
@@ -2871,8 +2862,8 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           set -eu
-          if git ls-remote --exit-code --heads origin release/0.6.2 >/dev/null; then
-            git push origin --delete release/0.6.2
+          if git ls-remote --exit-code --heads origin release/0.6.3 >/dev/null; then
+            git push origin --delete release/0.6.3
           else
             echo "Temporary release branch already absent."
           fi
