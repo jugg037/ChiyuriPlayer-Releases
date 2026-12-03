@@ -122,3 +122,5 @@ once(tests, anchor,
 "ten-percent indicator tests")
 
 print("patch_0474: 10% volume slider increments, indicator regression coverage, and fullscreen controls fade in/out with native PlayerView controller visibility")
+
+print('patch_0474: source patch completed; diagnostic run')
