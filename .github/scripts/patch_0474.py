@@ -1,0 +1,124 @@
+from pathlib import Path
+
+PKG = Path("app/src/main/java/com/chiyuri/player")
+TEST = Path("app/src/test/java/com/chiyuri/player")
+
+def once(path: Path, old: str, new: str, label: str):
+    source = path.read_text(encoding="utf-8")
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"patch_0474 {label}: expected exactly one anchor, found {count}")
+    path.write_text(source.replace(old, new, 1), encoding="utf-8")
+
+main = PKG / "MainActivity.kt"
+source = main.read_text(encoding="utf-8")
+imports = [
+    "import androidx.compose.animation.AnimatedVisibility",
+    "import androidx.compose.animation.fadeIn",
+    "import androidx.compose.animation.fadeOut",
+    "import android.view.View"
+]
+for line in imports:
+    if line not in source:
+        marker = "package com.chiyuri.player\n"
+        if source.count(marker) != 1:
+            raise SystemExit("patch_0474 import insertion anchor mismatch")
+        source = source.replace(marker, marker + "\n" + line + "\n", 1)
+main.write_text(source, encoding="utf-8")
+
+once(main,
+'''    var fullscreenVideoPortrait by rememberSaveable { mutableStateOf(false) }
+    val hostActivity''',
+'''    var fullscreenVideoPortrait by rememberSaveable { mutableStateOf(false) }
+    var fullscreenControlsVisible by rememberSaveable { mutableStateOf(true) }
+    val hostActivity''',
+"fullscreen controls visibility state")
+
+once(main,
+'''    LaunchedEffect(videoPlayerView, videoResizeMode) {
+        videoPlayerView.resizeMode = videoResizeMode
+    }
+''',
+'''    LaunchedEffect(videoPlayerView, videoResizeMode) {
+        videoPlayerView.resizeMode = videoResizeMode
+    }
+
+    DisposableEffect(videoPlayerView, isVideoFullscreen) {
+        val listener = androidx.media3.ui.PlayerView.ControllerVisibilityListener { visibility ->
+            fullscreenControlsVisible = visibility == View.VISIBLE
+        }
+        videoPlayerView.setControllerVisibilityListener(listener)
+        if (isVideoFullscreen) {
+            fullscreenControlsVisible = true
+            videoPlayerView.showController()
+        } else {
+            fullscreenControlsVisible = false
+        }
+        onDispose {
+            videoPlayerView.setControllerVisibilityListener(null)
+        }
+    }
+''',
+"native controller visibility synchronization")
+
+rotation = '''            GothicIconButton(
+                onClick = { fullscreenVideoPortrait = !fullscreenVideoPortrait },
+                modifier = Modifier.align(Alignment.TopStart).padding(16.dp)
+            ) {
+                GothicIcon(
+                    Icons.Default.ScreenRotation,
+                    contentDescription = if (fullscreenVideoPortrait) "Включить автоматическую ориентацию" else "Зафиксировать портретную ориентацию",
+                    tint = Color.White
+                )
+            }
+'''
+once(main, rotation,
+'''            AnimatedVisibility(
+                visible = fullscreenControlsVisible,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                Box(Modifier.fillMaxSize()) {
+''' + rotation,
+"fullscreen controls fade container start")
+
+bottom = '''            Row(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp)
+                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(24.dp)),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = { player.seekTo((player.currentPosition - 1_000L).coerceAtLeast(0L)) }) {
+                    Text("−1 с", color = Color.White)
+                }
+                TextButton(onClick = { player.seekTo((player.currentPosition + 1_000L).coerceAtMost(player.duration.takeIf { it > 0L } ?: Long.MAX_VALUE)) }) {
+                    Text("+1 с", color = Color.White)
+                }
+            }
+'''
+once(main, bottom, bottom + '''                }
+            }
+''', "fullscreen controls fade container end")
+
+once(main,
+'''valueRange = 0f..2f,
+                    steps = 39''',
+'''valueRange = 0f..2f,
+                    steps = 19''',
+"volume slider ten-percent increments")
+
+tests = TEST / "VolumeBoostIndicatorTest.kt"
+source = tests.read_text(encoding="utf-8")
+anchor = '''    @Test fun indicatorClampsInvalidAndOutOfRangeValues() {'''
+once(tests, anchor,
+'''    @Test fun indicatorMatchesTenPercentSliderIncrements() {
+        assertEquals(10, volumeBoostPercent(1.1f))
+        assertEquals(20, volumeBoostPercent(1.2f))
+        assertEquals(30, volumeBoostPercent(1.3f))
+        assertEquals(190, volumeBoostPercent(2.9f))
+        assertEquals(200, volumeBoostPercent(3f))
+    }
+
+''' + anchor,
+"ten-percent indicator tests")
+
+print("patch_0474: 10% volume slider increments, indicator regression coverage, and fullscreen controls fade in/out with native PlayerView controller visibility")
