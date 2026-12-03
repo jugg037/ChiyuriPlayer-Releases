@@ -195,6 +195,13 @@ replace_if_old_or_new(
 )
 
 legacy_tests = TEST / "PlaceholderTest.kt"
+legacy_debug = legacy_tests.read_text(encoding="utf-8").splitlines()
+for label in ("clampsEqualizerAndVolumeValues", "boostIsClampedToTwoHundredPercentAboveBaseVolume"):
+    found = next((i for i, line in enumerate(legacy_debug) if label in line), None)
+    if found is not None:
+        print(f"PLACEHOLDER_TEST {label}:")
+        for index in range(found, min(len(legacy_debug), found + 24)):
+            print(f"  {index + 1}: {legacy_debug[index]}")
 legacy_source = legacy_tests.read_text(encoding="utf-8")
 if "boostIsClampedToTwoHundredPercentAboveBaseVolume" not in legacy_source:
     marker = "mapsVolumeBoostToLoudnessEnhancerGain"
