@@ -2225,10 +2225,7 @@ jobs:
           grep -F 'Удалить текущий трек из плейлиста' "$MAIN"
           grep -F 'coerceAtMost(3f)' "$MAIN"
           grep -F 'valueRange = 0f..2f' "$MAIN"
-          grep -F 'fullscreenControlsVisible' "$MAIN"
-          grep -F 'AnimatedVisibility' "$MAIN"
-          grep -F 'volumeBoostPercent' app/src/main/java/com/chiyuri/player/VolumeIndicator.kt
-          grep -F 'indicatorMatchesTenPercentSliderIncrements' "$TEST/VolumeBoostIndicatorTest.kt"
+          grep -F 'steps = 39' "$MAIN"
           grep -F 'coerceIn(1f, 3f)' "$SETTINGS"
           grep -F 'coerceIn(0, 954)' "$SETTINGS"
           grep -F 'boostPercent / 200f' "$VOLUME"
@@ -2407,6 +2404,11 @@ jobs:
           grep -F "DlnaDiscoveryClient.discover" "$PKG/DlnaDiscoveryScreen.kt"
           grep -F "CHANGE_WIFI_MULTICAST_STATE" app/src/main/AndroidManifest.xml
           grep -F 'versionName = "0.6.3"' app/build.gradle.kts
+          grep -F 'steps = 19' "$PKG/MainActivity.kt"
+          grep -F 'fullscreenControlsVisible' "$PKG/MainActivity.kt"
+          grep -F 'AnimatedVisibility' "$PKG/MainActivity.kt"
+          grep -F 'volumeBoostPercent' "$PKG/VolumeIndicator.kt"
+          grep -F 'indicatorMatchesTenPercentSliderIncrements' "$TEST/VolumeBoostIndicatorTest.kt"
           echo "PASS: twenty-six feature patches, WebDAV and DLNA discovery, spatial audio, smooth track transitions, media integrity scanning, video frame capture, file inspection, gapless playback, local recommendations, party mix and complete credential-free backups are integrated."
 
       - name: Verify automatic device sensor orientation and fullscreen override
