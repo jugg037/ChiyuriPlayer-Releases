@@ -13,5 +13,5 @@
 
 **APK:** [Скачать ChiyuriPlayer 0.6.4](https://github.com/jugg037/ChiyuriPlayer-Releases/releases/download/v0.6.4/app-release.apk).
 
-**SHA-256:** `d9fcc90baecbe7bbd1a6c64aecec67f0cde71dc3e1d3450f3658ed9150b144f0`  
+**SHA-256:** `678eb1e8bec3b763ea56f845a01048eba6aa4bde281510797f328a91afc23b74`  
 **Размер APK:** 63 213 949 байт.
