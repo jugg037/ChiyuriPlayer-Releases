@@ -11,6 +11,17 @@ def replace_once(path: Path, old: str, new: str, label: str):
         raise SystemExit(f"patch_0474 {label}: expected exactly one anchor, found {count}")
     path.write_text(source.replace(old, new, 1), encoding="utf-8")
 
+def replace_if_old_or_new(path: Path, old: str, new: str, label: str):
+    source = path.read_text(encoding="utf-8")
+    if old in source:
+        if source.count(old) != 1:
+            raise SystemExit(f"patch_0474 {label}: duplicate old anchor")
+        path.write_text(source.replace(old, new, 1), encoding="utf-8")
+    elif new in source:
+        print(f"patch_0474 {label}: already updated")
+    else:
+        raise SystemExit(f"patch_0474 {label}: neither old nor new anchor found")
+
 main = PKG / "MainActivity.kt"
 source = main.read_text(encoding="utf-8")
 for line in (
@@ -176,13 +187,13 @@ replace_once(
 )
 
 backup_tests = TEST / "LibraryBackupManagerTest.kt"
-replace_once(
+replace_if_old_or_new(
     backup_tests,
     'assertEquals(2.0, profile.getDouble("player_volume"), 0.001)',
     'assertEquals(3.0, profile.getDouble("player_volume"), 0.001)',
     "backup profile supports +200 percent boost"
 )
-replace_once(
+replace_if_old_or_new(
     backup_tests,
     'assertEquals(2f, safe?.second?.playerVolume ?: 0f, 0f)',
     'assertEquals(3f, safe?.second?.playerVolume ?: 0f, 0f)',
