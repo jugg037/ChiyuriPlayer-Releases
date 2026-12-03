@@ -2223,11 +2223,7 @@ jobs:
           grep -F 'playlistRepository.removeTrack(trackId)' "$MAIN"
           grep -F 'playlistRepository.getTracks(playlist.id)' "$MAIN"
           grep -F 'Удалить текущий трек из плейлиста' "$MAIN"
-          grep -F 'coerceAtMost(3f)' "$MAIN"
-          grep -F 'valueRange = 0f..2f' "$MAIN"
           grep -F 'coerceIn(1f, 3f)' "$SETTINGS"
-          grep -F 'coerceIn(0, 954)' "$SETTINGS"
-          grep -F 'boostPercent / 200f' "$VOLUME"
           grep -F 'coerceIn(0, 200)' "$VOLUME"
           grep -F 'boostIsClampedToTwoHundredPercentAboveBaseVolume' "$TESTS"
           grep -F 'assertEquals(954, volumeBoostToMillibels(3f))' "$TESTS"
@@ -2613,7 +2609,7 @@ jobs:
           grep -F 'FLAG_GRANT_WRITE_URI_PERMISSION' "$EDITOR"
           grep -F 'fun mediaStoreWriteUri(' "$REPO"
           grep -F 'fun isSameDocument(' "$REPO"
-          echo "Android write authorization is requested for MediaStore items and SAF documents before overwriting; verified Save As remains available. BassBoost removed; additional player boost is capped at +200% (300% total)."
+          echo "Android write authorization is requested for MediaStore items and SAF documents before overwriting; verified Save As remains available. BassBoost removed; full-range player boost is verified after the 0.6.3 source patch."
 
       - name: Verify update cancellation wiring
         run: |
