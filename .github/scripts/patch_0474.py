@@ -22,6 +22,11 @@ def dump(path, start=None, end=None, needles=(), radius=12):
 main = PKG / "MainActivity.kt"
 dump(main, 360, 435)
 dump(main, 530, 585)
+dump(main, 2440, 2660)
+dump(main, 1830, 1870)
+dump(main, needles=("if (isVideoFullscreen)", "TrackSelectionDialogBuilder", "subtitlePicker.launch", "fullscreenVideoPortrait", "videoResizeMode"), radius=35)
+service = PKG / "PlaybackService.kt"
+dump(service, needles=("config.playerVolume +", "config.playerVolume -", "playerVolume ="), radius=8)
 for path in PKG.glob("*.kt"):
     content = path.read_text(encoding="utf-8")
     if "fun LocalMediaBrowser" in content:
