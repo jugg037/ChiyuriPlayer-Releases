@@ -2389,7 +2389,6 @@ jobs:
           grep -F 'PROPFIND' "$PKG/WebDavNetworkClient.kt"
           grep -F 'WebDavLibraryScreen(player' "$PKG/MainActivity.kt"
           grep -F 'okhttp:5.5.1' app/build.gradle.kts
-          grep -F 'Virtualizer(' "$PKG/AudioEffectsController.kt"
           grep -F 'transition_fade_ms' "$PKG/PlaybackPreferencesStore.kt"
           grep -F 'calculateFadeOutGain' "$PKG/PlaybackService.kt"
           grep -F 'Плавный переход' "$PKG/PartyModeScreen.kt"
@@ -2410,7 +2409,7 @@ jobs:
           grep -F 'indicatorMatchesTenPercentSliderIncrementsAcrossFullRange' "$TEST/VolumeBoostIndicatorTest.kt"
           grep -F 'onPlayQueue != null || isVideo' "$PKG/MainActivity.kt"
           grep -F 'Видео на устройстве · ${mediaItems.size}' "$PKG/MainActivity.kt"
-          echo "PASS: twenty-six feature patches, WebDAV and DLNA discovery, spatial audio, smooth track transitions, media integrity scanning, video frame capture, file inspection, gapless playback, local recommendations, party mix and complete credential-free backups are integrated."
+          echo "PASS: twenty-six feature patches, WebDAV and DLNA discovery, smooth track transitions, media integrity scanning, video frame capture, file inspection, gapless playback, local recommendations, party mix and complete credential-free backups are integrated."
 
       - name: Verify automatic device sensor orientation and fullscreen override
         run: |
