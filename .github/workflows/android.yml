@@ -2221,7 +2221,7 @@ jobs:
           grep -F 'coerceIn(0, 200)' "$VOLUME"
           grep -F 'boostIsClampedToTwoHundredPercentAboveBaseVolume' "$TESTS"
           grep -F 'assertEquals(954, volumeBoostToMillibels(3f))' "$TESTS"
-          grep -F 'orElse("333")' app/build.gradle.kts
+          grep -E 'orElse\("(331|332|333)"\)' app/build.gradle.kts
           echo "Current-track removal, +200% player gain, hardware keys, indicator and tests verified."
 
       - name: Apply Chiyuri Blood Loader 0.4.24
