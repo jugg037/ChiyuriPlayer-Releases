@@ -82,9 +82,11 @@ replace_once(
 
 gradle = Path("app/build.gradle.kts")
 g = gradle.read_text(encoding="utf-8")
-if g.count('orElse("447")') != 1:
-    raise SystemExit("patch_0475: expected Gradle versionCode fallback 447 after patch_0474")
-gradle.write_text(g.replace('orElse("447")', 'orElse("448")', 1), encoding="utf-8")
+if g.count('versionName = "0.6.3"') != 1 or g.count('orElse("447")') != 1:
+    raise SystemExit("patch_0475: expected 0.6.3/447 baseline after patch_0474")
+g = g.replace('versionName = "0.6.3"', 'versionName = "0.6.4"', 1)
+g = g.replace('orElse("447")', 'orElse("448")', 1)
+gradle.write_text(g, encoding="utf-8")
 
 test = TEST / "MediaLibrarySortingTest.kt"
 t = test.read_text(encoding="utf-8")
