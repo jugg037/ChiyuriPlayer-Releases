@@ -203,6 +203,18 @@ for label in ("clampsEqualizerAndVolumeValues", "boostIsClampedToTwoHundredPerce
         for index in range(found, min(len(legacy_debug), found + 24)):
             print(f"  {index + 1}: {legacy_debug[index]}")
 legacy_source = legacy_tests.read_text(encoding="utf-8")
+old_total_ceiling = "assertEquals(2f, normalized.playerVolume, 0f)"
+new_total_ceiling = "assertEquals(3f, normalized.playerVolume, 0f)"
+if old_total_ceiling in legacy_source:
+    if legacy_source.count(old_total_ceiling) != 2:
+        raise SystemExit("patch_0474: unexpected number of legacy 2x volume assertions")
+    legacy_source = legacy_source.replace(old_total_ceiling, new_total_ceiling)
+    legacy_tests.write_text(legacy_source, encoding="utf-8")
+elif legacy_source.count(new_total_ceiling) == 2:
+    print("patch_0474: legacy 3x normalization assertions already updated")
+else:
+    raise SystemExit("patch_0474: expected legacy volume normalization assertions missing")
+
 if "boostIsClampedToTwoHundredPercentAboveBaseVolume" not in legacy_source:
     marker = "mapsVolumeBoostToLoudnessEnhancerGain"
     position = legacy_source.find(marker)
