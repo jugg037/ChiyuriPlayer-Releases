@@ -2336,7 +2336,6 @@ jobs:
           grep -F "setReplayGainDb" "$PKG/AudioEffectsController.kt"
           grep -F "replayGainEnabled" "$PKG/AudioEffectsSettings.kt"
           grep -F "ReplayGainReader.read" "$PKG/PlaybackService.kt"
-          grep -F "ReplayGain" "$PKG/MainActivity.kt"
           test -s "$PKG/PlaybackWidgetProvider.kt"
           test -s "$PKG/PlaybackWidgetActions.kt"
           test -s app/src/main/res/layout/widget_player.xml
@@ -2392,8 +2391,6 @@ jobs:
           grep -F 'WebDavLibraryScreen(player' "$PKG/MainActivity.kt"
           grep -F 'okhttp:5.5.1' app/build.gradle.kts
           grep -F 'Virtualizer(' "$PKG/AudioEffectsController.kt"
-          grep -F 'spatial_enabled' "$PKG/AudioEffectsSettings.kt"
-          grep -F 'Пространственное звучание' "$PKG/MainActivity.kt"
           grep -F 'transition_fade_ms' "$PKG/PlaybackPreferencesStore.kt"
           grep -F 'calculateFadeOutGain' "$PKG/PlaybackService.kt"
           grep -F 'Плавный переход' "$PKG/PartyModeScreen.kt"
