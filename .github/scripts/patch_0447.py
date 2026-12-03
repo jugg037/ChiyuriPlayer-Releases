@@ -9,6 +9,23 @@ def replace_once(path, old, new):
     path.write_text(source.replace(old, new, 1), encoding='utf-8')
 PKG = Path('app/src/main/java/com/chiyuri/player')
 TEST = Path('app/src/test/java/com/chiyuri/player')
+# The public source archive may already contain the widget from a previous synchronization.
+# Validate the complete integration and return instead of failing on a duplicate file.
+if (PKG / 'PlaybackWidgetActions.kt').exists():
+    required = [
+        PKG / 'PlaybackWidgetProvider.kt',
+        TEST / 'PlaybackWidgetActionsTest.kt',
+        Path('app/src/main/res/layout/widget_player.xml'),
+        Path('app/src/main/res/xml/player_widget_info.xml'),
+        Path('app/src/main/res/values/widget_strings.xml')
+    ]
+    missing = [str(path) for path in required if not path.exists()]
+    manifest = Path('app/src/main/AndroidManifest.xml').read_text(encoding='utf-8')
+    service = (PKG / 'PlaybackService.kt').read_text(encoding='utf-8')
+    if missing or '.PlaybackWidgetProvider' not in manifest or '.PlaybackWidgetActionReceiver' not in manifest or 'PlaybackWidgetProvider.updateAll' not in service:
+        raise SystemExit('patch_0447: partial pre-existing widget integration; missing=' + ', '.join(missing))
+    print('patch_0447: existing complete home-screen widget integration validated; no duplicate writes')
+    raise SystemExit(0)
 actions = r'''package com.chiyuri.player
 
 internal object PlaybackWidgetActions {
