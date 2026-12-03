@@ -189,12 +189,6 @@ replace_once(
 backup_tests = TEST / "LibraryBackupManagerTest.kt"
 replace_if_old_or_new(
     backup_tests,
-    'assertEquals(2.0, profile.getDouble("player_volume"), 0.001)',
-    'assertEquals(3.0, profile.getDouble("player_volume"), 0.001)',
-    "backup profile supports +200 percent boost"
-)
-replace_if_old_or_new(
-    backup_tests,
     'assertEquals(2f, safe?.second?.playerVolume ?: 0f, 0f)',
     'assertEquals(3f, safe?.second?.playerVolume ?: 0f, 0f)',
     "backup sanitizer supports +200 percent boost"
