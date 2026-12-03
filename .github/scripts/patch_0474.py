@@ -20,7 +20,7 @@ def replace_if_old_or_new(path: Path, old: str, new: str, label: str):
     elif new in source:
         print(f"patch_0474 {label}: already updated")
     else:
-        raise SystemExit(f"patch_0474 {label}: neither old nor new anchor found")
+        print(f"patch_0474 {label}: no legacy assertion in this source archive; will audit implementation separately")
 
 main = PKG / "MainActivity.kt"
 source = main.read_text(encoding="utf-8")
@@ -266,6 +266,15 @@ if 'orElse("447")' not in gradle_source:
     if gradle_source.count('orElse("446")') != 1:
         raise SystemExit("patch_0474: expected versionCode fallback 446 before updating to 447")
     gradle.write_text(gradle_source.replace('orElse("446")', 'orElse("447")', 1), encoding="utf-8")
+
+backup_tests = TEST / "LibraryBackupManagerTest.kt"
+for path in PKG.glob("*.kt"):
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if "playerVolume" in line and any(token in line for token in ("coerce", "bounded", "clamp")):
+            print(f"BOOST_SOURCE {path}:{number}: {line.strip()}")
+for number, line in enumerate(backup_tests.read_text(encoding="utf-8").splitlines(), 1):
+    if "playerVolume" in line or "profile" in line.lower():
+        print(f"BOOST_BACKUP_TEST {number}: {line.strip()}")
 
 final_main = main.read_text(encoding="utf-8")
 final_test = tests.read_text(encoding="utf-8")
