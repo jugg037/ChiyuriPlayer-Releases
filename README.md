@@ -8,7 +8,7 @@
 - **versionCode:** 448
 - **Релиз:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/tag/v0.6.4
 - **APK:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/download/v0.6.4/app-release.apk
-- **SHA-256:** `d9fcc90baecbe7bbd1a6c64aecec67f0cde71dc3e1d3450f3658ed9150b144f0`
+- **SHA-256:** `678eb1e8bec3b763ea56f845a01048eba6aa4bde281510797f328a91afc23b74`
 - **Размер APK:** 63 213 949 байт
 
 В версии 0.6.4 видеотека получила компактную двухколоночную сетку, предпросмотр реальных кадров, длительность и название ролика. Исправлена обработка совпадающих MediaStore ID на разных накопителях: сортировка и ключи карточек используют полный URI. Миниатюры создаются в фоне и кэшируются.
