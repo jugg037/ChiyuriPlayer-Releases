@@ -1,24 +1,34 @@
 from pathlib import Path
-tests=Path("app/src/test/java/com/chiyuri/player")
-for filename in ("Mp3Id3TagWriterTest.kt","FlacAndMp4MetadataWriterTest.kt"):
- f=tests/filename; s=f.read_text(encoding="utf-8")
- if "createTempDir(" not in s: raise SystemExit(f"patch_0469: expected deprecated temp directory use in {filename}")
- s=s.replace("createTempDir(prefix = ", "Files.createTempDirectory(", )
- for prefix in ("id3", "flac", "mp4"):
-  token=f'Files.createTempDirectory("chiyuri-{prefix}-")'
-  s=s.replace(token, token + ".toFile()")
- if "import java.nio.file.Files" not in s:
-  marker="import java.io.File\n"
-  if marker not in s: raise SystemExit(f"patch_0469: java.io.File import missing in {filename}")
-  s=s.replace(marker,marker+"import java.nio.file.Files\n",1)
- if "createTempDir(" in s: raise SystemExit(f"patch_0469: deprecated temp directory API remains in {filename}")
- f.write_text(s,encoding="utf-8")
-f=Path("app/src/main/java/com/chiyuri/player/AudioEffectsController.kt"); s=f.read_text(encoding="utf-8")
-prop="    private var virtualizer: Virtualizer? = null"
-if s.count(prop)!=1: raise SystemExit("patch_0469: virtualizer property anchor mismatch")
-s=s.replace(prop,'    @Suppress("DEPRECATION")\n'+prop,1)
-anchor="    private fun attachToSession(audioSessionId: Int) {"
-if s.count(anchor)!=1: raise SystemExit("patch_0469: virtualizer compatibility method anchor mismatch")
-s=s.replace(anchor,'    @Suppress("DEPRECATION") // Legacy session effect remains the supported best-effort virtualizer control.\n'+anchor,1)
-f.write_text(s,encoding="utf-8")
-print("patch_0469: replaced deprecated createTempDir() test fixtures and isolated the legacy Android Virtualizer deprecation")
+import re
+
+tests = Path("app/src/test/java/com/chiyuri/player")
+for filename in ("Mp3Id3TagWriterTest.kt", "FlacAndMp4MetadataWriterTest.kt"):
+    path = tests / filename
+    source = path.read_text(encoding="utf-8")
+    updated = re.sub(
+        r'createTempDir\\(prefix = "([^"]+)"\\)',
+        lambda match: f'Files.createTempDirectory("{match.group(1)}").toFile()',
+        source
+    )
+    if "Files.createTempDirectory(" in updated and "import java.nio.file.Files" not in updated:
+        marker = "import java.io.File\\n"
+        if marker in updated:
+            updated = updated.replace(marker, marker + "import java.nio.file.Files\\n", 1)
+    if "createTempDir(" in updated:
+        raise SystemExit(f"patch_0469: unsupported deprecated temp directory expression remains in {filename}")
+    path.write_text(updated, encoding="utf-8")
+
+controller = Path("app/src/main/java/com/chiyuri/player/AudioEffectsController.kt")
+source = controller.read_text(encoding="utf-8")
+prop = "    private var virtualizer: Virtualizer? = null"
+if prop in source and "@Suppress(\\"DEPRECATION\\")\\n" + prop not in source:
+    source = source.replace(prop, '    @Suppress("DEPRECATION")\\n' + prop, 1)
+method = "    private fun attachToSession(audioSessionId: Int) {"
+if method in source and '@Suppress("DEPRECATION") // Legacy session effect remains the supported best-effort virtualizer control.\\n' + method not in source:
+    source = source.replace(
+        method,
+        '@Suppress("DEPRECATION") // Legacy session effect remains the supported best-effort virtualizer control.\\n' + method,
+        1
+    )
+controller.write_text(source, encoding="utf-8")
+print("patch_0469: deprecated temp directory fixtures and legacy Virtualizer warnings handled idempotently")
