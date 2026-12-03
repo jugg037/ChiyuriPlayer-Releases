@@ -131,6 +131,12 @@ replace_once(
 settings = PKG / "AudioEffectsSettings.kt"
 replace_once(
     settings,
+    "playerVolume = bounded(config.playerVolume, 1f, 2f, 1f)",
+    "playerVolume = bounded(config.playerVolume, 1f, 3f, 1f)",
+    "normalized player volume ceiling"
+)
+replace_once(
+    settings,
     "playerVolume.coerceIn(1f, 2f)",
     "playerVolume.coerceIn(1f, 3f)",
     "LoudnessEnhancer multiplier ceiling"
@@ -140,6 +146,33 @@ replace_once(
     ".roundToInt().coerceIn(0, 602)",
     ".roundToInt().coerceIn(0, 954)",
     "LoudnessEnhancer millibel ceiling"
+)
+
+controller = PKG / "AudioEffectsController.kt"
+replace_once(
+    controller,
+    "val extraGainMb = (userBoostMb + replayGainMb).coerceIn(0, 602)",
+    "val extraGainMb = (userBoostMb + replayGainMb).coerceIn(0, 954)",
+    "combined ReplayGain and user boost ceiling"
+)
+
+audio_settings_tests = TEST / "AudioEffectsSettingsTest.kt"
+replace_once(
+    audio_settings_tests,
+    '''    @Test fun playerBoostIsCappedAtTwoTimesTotalOutput() {
+        val normalized = normalizeAudioEffectsConfig(AudioEffectsConfig(playerVolume = 3f))
+        assertEquals(2f, normalized.playerVolume, 0.001f)
+        assertEquals(602, volumeBoostToMillibels(2f))
+        assertEquals(0, volumeBoostToMillibels(1f))
+    }''',
+    '''    @Test fun playerBoostSupportsTwoHundredPercentAboveBase() {
+        val normalized = normalizeAudioEffectsConfig(AudioEffectsConfig(playerVolume = 3f))
+        assertEquals(3f, normalized.playerVolume, 0.001f)
+        assertEquals(602, volumeBoostToMillibels(2f))
+        assertEquals(954, volumeBoostToMillibels(3f))
+        assertEquals(0, volumeBoostToMillibels(1f))
+    }''',
+    "full +200 percent audio gain regression"
 )
 
 legacy_tests = TEST / "PlaceholderTest.kt"
