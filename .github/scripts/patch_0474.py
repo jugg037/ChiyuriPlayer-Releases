@@ -128,6 +128,37 @@ replace_once(
     "hardware volume-down boost step"
 )
 
+settings = PKG / "AudioEffectsSettings.kt"
+replace_once(
+    settings,
+    "playerVolume.coerceIn(1f, 2f)",
+    "playerVolume.coerceIn(1f, 3f)",
+    "LoudnessEnhancer multiplier ceiling"
+)
+replace_once(
+    settings,
+    ".roundToInt().coerceIn(0, 602)",
+    ".roundToInt().coerceIn(0, 954)",
+    "LoudnessEnhancer millibel ceiling"
+)
+
+legacy_tests = TEST / "PlaceholderTest.kt"
+legacy_source = legacy_tests.read_text(encoding="utf-8")
+if "boostIsClampedToTwoHundredPercentAboveBaseVolume" not in legacy_source:
+    marker = "mapsVolumeBoostToLoudnessEnhancerGain"
+    position = legacy_source.find(marker)
+    if position < 0:
+        raise SystemExit("patch_0474: existing LoudnessEnhancer regression test anchor missing")
+    line_start = legacy_source.rfind("\n", 0, position) + 1
+    test = '''    @Test fun boostIsClampedToTwoHundredPercentAboveBaseVolume() {
+        assertEquals(954, volumeBoostToMillibels(3f))
+        assertEquals(954, volumeBoostToMillibels(4f))
+    }
+
+'''
+    legacy_source = legacy_source[:line_start] + test + legacy_source[line_start:]
+    legacy_tests.write_text(legacy_source, encoding="utf-8")
+
 # Video browsing has a dedicated tab but no queue callback. Give it a bounded,
 # weighted viewport just like the audio queue screen so LazyColumn can render.
 replace_once(
