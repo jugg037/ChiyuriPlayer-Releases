@@ -210,7 +210,7 @@ def update_volume_assertion(test_name: str, expected: str):
     start = legacy_source.find(marker)
     if start < 0:
         raise SystemExit(f"patch_0474: missing test {test_name}")
-    next_test = legacy_source.find("\\n    @Test", start + len(marker))
+    next_test = legacy_source.find("\n    @Test", start + len(marker))
     end = next_test if next_test >= 0 else len(legacy_source)
     block = legacy_source[start:end]
     old = "assertEquals(2f, normalized.playerVolume, 0f)"
