@@ -1268,7 +1268,7 @@ jobs:
                       .size(38.dp)
                       .clip(ChiyuriGothicShape)
                       .background(Color(0xFF3A0712))
-                      .border(1.dp, Color(0xFFFF2449), ChiyuriGothicShape)
+                      .border(1.dp, Color(0xFFFF2448), ChiyuriGothicShape)
                       .padding(8.dp)
               ) {
                   Canvas(Modifier.fillMaxSize()) {
