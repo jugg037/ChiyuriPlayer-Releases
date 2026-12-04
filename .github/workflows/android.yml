@@ -2762,8 +2762,10 @@ jobs:
           assert "MediaStore.getExternalVolumeNames(context)" in Path("app/src/main/java/com/chiyuri/player/LocalMediaRepository.kt").read_text(encoding="utf-8")
           assert "scanError" in main
           assert "VideoGalleryTile" in main
-          assert "Modifier.heightIn(min = 180.dp, max = 520.dp)" in main
-          assert "onPlayQueue != null || isVideo) Modifier.weight(1f)" not in main
+          assert "if (onPlayQueue != null || isVideo) Modifier.weight(1f)" in main
+          assert "if (onPlayQueue != null || isVideo) Modifier.fillMaxHeight()" in main
+          assert "Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())" not in main
+
           assert "sortedItems.chunked(2)" in main
           assert "byIdentity = items.associateBy" in Path("app/src/main/java/com/chiyuri/player/MediaLibrarySorting.kt").read_text(encoding="utf-8")
           assert "getScaledFrameAtTime" in Path("app/src/main/java/com/chiyuri/player/VideoGalleryTile.kt").read_text(encoding="utf-8")
@@ -2865,7 +2867,7 @@ jobs:
             - Кнопки выбора дорожки и загрузки внешних субтитров перенесены в полноэкранный режим видео.
             - Индикатор усиления громкости мини-плеера обновляется при изменении усиления и активного аудиопрофиля.
             - Добавлены регрессионные unit-тесты для видеомини-плеера и изоляции аудио/сетевого воспроизведения.
-            Версия приложения: 0.6.6 - 449.
+            Версия приложения: 0.6.6 - 450.
           files: |
             app/build/outputs/apk/release/app-release.apk
             ChiyuriPlayer-${{ env.APP_VERSION_NAME }}.sha256
