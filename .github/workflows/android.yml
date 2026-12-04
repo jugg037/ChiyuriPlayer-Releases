@@ -2398,7 +2398,7 @@ jobs:
           grep -F 'AnimatedVisibility' "$PKG/MainActivity.kt"
           grep -F 'volumeBoostPercent' "$PKG/VolumeIndicator.kt"
           grep -F 'indicatorMatchesTenPercentSliderIncrementsAcrossFullRange' "$TEST/VolumeBoostIndicatorTest.kt"
-          grep -F 'Modifier.heightIn(min = 180.dp, max = 520.dp)' "$PKG/MainActivity.kt"
+          grep -F 'if (onPlayQueue != null || isVideo) Modifier.weight(1f)' "$PKG/MainActivity.kt"
           grep -F 'Видео · ${visibleItems.size} из ${mediaItems.size}' "$PKG/MainActivity.kt"
           grep -F 'sortedItems.chunked(2)' "$PKG/MainActivity.kt"
           grep -F 'VideoGalleryTile' "$PKG/MainActivity.kt"
