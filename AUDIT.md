@@ -1,22 +1,22 @@
-# Аудит ChiyuriPlayer 0.6.4
+# Аудит ChiyuriPlayer 0.6.5
 
 **Дата отчёта:** 4 декабря 2026  
 **Проверенная ветка:** `main`  
-**Release merge commit:** `f86dad3a42bf4463c76e44111349398245e50ad5`  
-**Pull request:** [#6 — Release ChiyuriPlayer 0.6.4 (448)](https://github.com/jugg037/ChiyuriPlayer-Releases/pull/6)  
-**Основной workflow:** [#47210129807 — ChiyuriPlayer 0.6.4](https://github.com/jugg037/ChiyuriPlayer-Releases/actions/runs/47210129807)  
+**Release merge commit:** `51232df360d1b8dfc2a9c929300471c08407869d`  
+**Pull request:** [#6 — Release ChiyuriPlayer 0.6.5 (449)](https://github.com/jugg037/ChiyuriPlayer-Releases/pull/6)  
+**Основной workflow:** [#47273119325 — ChiyuriPlayer 0.6.5](https://github.com/jugg037/ChiyuriPlayer-Releases/actions/runs/47273119325)  
 **Результат workflow:** success, 90/90 шагов успешны  
-**Опубликованный релиз:** [v0.6.4](https://github.com/jugg037/ChiyuriPlayer-Releases/releases/tag/v0.6.4)
+**Опубликованный релиз:** [v0.6.5](https://github.com/jugg037/ChiyuriPlayer-Releases/releases/tag/v0.6.5)
 
 ## Итог
 
-Исправление видеотеки слито в `main`, подписанный APK опубликован в GitHub Release, временная ветка `release/0.6.4` удалена после публикации.
+Исправление видеотеки слито в `main`, подписанный APK опубликован в GitHub Release, временная ветка `release/0.6.5` удалена после публикации.
 
-Видеотека теперь отображается в виде компактной двухколоночной галереи с предпросмотром кадров, длительностью и названием видео. Идентификаторы MediaStore и ключи Compose основаны на полном URI, поэтому одинаковые локальные `_ID` на разных томах не схлопывают элементы и не создают конфликтов ключей.
+В 0.6.5 устранена проблема пустой области списка при корректном счётчике найденных видео. Видеосписок больше не использует `fillMaxHeight()`/`weight(1f)` для вычисления высоты в потенциально неограниченном родительском контейнере: ему задан конечный viewport 180–520 dp. Двухколоночная галерея, миниатюры, длительность и названия сохранены. Физическая проверка на Android-устройстве ещё не выполнена.
 
 CI завершился успешно. Пройдены 117 unit-тестов, Android Lint без замечаний, повторный source/release audit, сборка APK, проверка версии и подписи, публикация релиза и очистка временной ветки.
 
-## Изменения 0.6.4
+## Изменения 0.6.5
 
 - Вкладка «Видео» переведена из текстового списка в сетку из двух колонок.
 - Миниатюры извлекаются из реальных кадров видео в фоновом потоке.
@@ -38,21 +38,21 @@ CI завершился успешно. Пройдены 117 unit-тестов, 
 | Повторный source/release audit | Успешно |
 | Release build (`assembleRelease`) | BUILD SUCCESSFUL |
 | Проверка подписи APK | Успешно, APK Signature Scheme v2, 1 signer |
-| Сверка package/versionName/versionCode | Успешно: `com.chiyuri.player`, `0.6.4`, `448` |
+| Сверка package/versionName/versionCode | Успешно: `com.chiyuri.player`, `0.6.5`, `449` |
 | Проверка актуальности `main` перед сборкой и публикацией | Успешно |
 | Публикация GitHub Release с APK и SHA-256 asset | Успешно |
-| Удаление временной ветки `release/0.6.4` | Успешно |
+| Удаление временной ветки `release/0.6.5` | Успешно |
 
 ## Артефакты и контрольные суммы
 
-- **Версия:** 0.6.4
-- **versionCode:** 448
+- **Версия:** 0.6.5
+- **versionCode:** 449
 - **APK:** `app-release.apk`
 - **Размер APK:** 63 213 949 байт
-- **SHA-256:** `678eb1e8bec3b763ea56f845a01048eba6aa4bde281510797f328a91afc23b74`
-- **Release:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/tag/v0.6.4
-- **APK download:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/download/v0.6.4/app-release.apk
-- **SHA-256 asset:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/download/v0.6.4/ChiyuriPlayer-0.6.4.sha256
+- **SHA-256:** `eceb1bcf845d32ace4155342357d829a173fd43bc82a47538cf7a24243a0c2cf`
+- **Release:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/tag/v0.6.5
+- **APK download:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/download/v0.6.5/app-release.apk
+- **SHA-256 asset:** https://github.com/jugg037/ChiyuriPlayer-Releases/releases/download/v0.6.5/ChiyuriPlayer-0.6.5.sha256
 
 SHA-256 APK из основного workflow повторно вычислен для скачанного workflow artifact. Значение совпало с SHA-256 asset и digest опубликованного GitHub APK asset.
 
@@ -65,7 +65,7 @@ SHA-256 APK из основного workflow повторно вычислен �
 
 ## Состояние репозитория
 
-- PR #6 слит в `main`.
-- Release `v0.6.4` опубликован с APK и SHA-256 asset.
-- Основной workflow #47210129807 завершился успешно.
-- Временная ветка `release/0.6.4` удалена.
+- PR #7 слит в `main`.
+- Release `v0.6.5` опубликован с APK и SHA-256 asset.
+- Основной workflow #47273119325 завершился успешно.
+- Временная ветка `release/0.6.5` удалена.
