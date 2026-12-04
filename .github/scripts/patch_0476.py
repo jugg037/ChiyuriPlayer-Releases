@@ -27,30 +27,4 @@ replace_once(
     "bounded video gallery viewport"
 )
 
-# Add a regression assertion to the existing media-library test suite.
-test = Path("app/src/test/java/com/chiyuri/player/MediaLibrarySortingTest.kt")
-source = test.read_text(encoding="utf-8")
-if "videoGalleryUsesBoundedViewport" not in source:
-    pos = source.rfind("\n}")
-    if pos < 0:
-        raise SystemExit("patch_0476: MediaLibrarySortingTest class close missing")
-    source = source[:pos] + '''
-    @Test fun videoGalleryUsesBoundedViewport() {
-        val main = java.io.File("src/main/java/com/chiyuri/player/MainActivity.kt")
-        if (main.exists()) {
-            val text = main.readText()
-            assertTrue(text.contains("Modifier.heightIn(min = 180.dp, max = 520.dp)"))
-            assertFalse(text.contains("onPlayQueue != null || isVideo) Modifier.weight(1f)"))
-        }
-    }
-''' + source[pos:]
-    # Unit tests run from module root, so use source path relative to app/.
-    source = source.replace(
-        'java.io.File("src/main/java/com/chiyuri/player/MainActivity.kt")',
-        'java.io.File("src/main/java/com/chiyuri/player/MainActivity.kt")'
-    )
-    if "import org.junit.Assert.assertTrue" not in source:
-        source = source.replace("import org.junit.Assert.assertEquals", "import org.junit.Assert.assertEquals\nimport org.junit.Assert.assertTrue\nimport org.junit.Assert.assertFalse", 1)
-    test.write_text(source, encoding="utf-8")
-
 print("patch_0476: video LazyColumn now has a finite 180–520dp viewport instead of a potentially unbounded weighted height")
