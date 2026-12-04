@@ -12,8 +12,8 @@ def replace_old_or_new(path: Path, pattern: str, replacement: str, already: str,
     elif re.search(already, source, flags=re.MULTILINE):
         print(f"patch_0477 {label}: already updated")
     else:
-        excerpt = "\\n".join(line for line in source.splitlines() if "verticalScroll" in line or "onPlayQueue != null" in line or "heightIn(min = 180" in line)
-        raise SystemExit(f"patch_0477 {label}: source anchor not found; relevant lines:\\n{excerpt[:2500]}")
+        excerpt = "\n".join(line for line in source.splitlines() if "verticalScroll" in line or "onPlayQueue != null" in line or "heightIn(min = 180" in line)
+        raise SystemExit(f"patch_0477 {label}: source anchor not found; relevant lines:\n{excerpt[:2500]}")
 
 main = PKG / "MainActivity.kt"
 
@@ -21,9 +21,9 @@ main = PKG / "MainActivity.kt"
 # unbounded height. The video tab must not nest these two vertical scrollers.
 replace_old_or_new(
     main,
-    r'Column\\(\\s*Modifier\\.weight\\(1f\\)\\.fillMaxWidth\\(\\)\\.verticalScroll\\(rememberScrollState\\(\\)\\)\\s*\\)\\s*\\{',
+    r'Column\(\s*Modifier\.weight\(1f\)\.fillMaxWidth\(\)\.verticalScroll\(rememberScrollState\(\)\)\s*\)\s*\{',
     'Column(Modifier.weight(1f).fillMaxWidth()) {',
-    r'Column\\(Modifier\\.weight\\(1f\\)\\.fillMaxWidth\\(\\)\\) \\{',
+    r'Column\(Modifier\.weight\(1f\)\.fillMaxWidth\(\)\) \{',
     "remove outer video verticalScroll"
 )
 
@@ -55,17 +55,17 @@ else:
 
 replace_old_or_new(
     main,
-    r'Column\\(Modifier\\.fillMaxWidth\\(\\)\\.then\\(if \\(onPlayQueue != null\\) Modifier\\.fillMaxHeight\\(\\) else Modifier\\)\\) \\{',
+    r'Column\(Modifier\.fillMaxWidth\(\)\.then\(if \(onPlayQueue != null\) Modifier\.fillMaxHeight\(\) else Modifier\)\) \{',
     'Column(Modifier.fillMaxWidth().then(if (onPlayQueue != null || isVideo) Modifier.fillMaxHeight() else Modifier)) {',
-    r'onPlayQueue != null \\|\\| isVideo',
+    r'onPlayQueue != null \|\| isVideo',
     "bound video browser column"
 )
 
 replace_old_or_new(
     main,
-    r'modifier = Modifier\\.fillMaxWidth\\(\\)\\.then\\(\\s*if \\(onPlayQueue != null\\) Modifier\\.weight\\(1f\\)\\s*else if \\(isVideo\\) Modifier\\.heightIn\\(min = 180\\.dp, max = 520\\.dp\\)\\s*else Modifier\\.heightIn\\(max = 280\\.dp\\)\\s*\\),',
-    'modifier = Modifier.fillMaxWidth().then(\\n                if (onPlayQueue != null || isVideo) Modifier.weight(1f)\\n                else Modifier.heightIn(max = 280.dp)\\n            ),',
-    r'if \\(onPlayQueue != null \\|\\| isVideo\\) Modifier\\.weight\\(1f\\)',
+    r'modifier = Modifier\.fillMaxWidth\(\)\.then\(\s*if \(onPlayQueue != null\) Modifier\.weight\(1f\)\s*else if \(isVideo\) Modifier\.heightIn\(min = 180\.dp, max = 520\.dp\)\s*else Modifier\.heightIn\(max = 280\.dp\)\s*\),',
+    'modifier = Modifier.fillMaxWidth().then(\n                if (onPlayQueue != null || isVideo) Modifier.weight(1f)\n                else Modifier.heightIn(max = 280.dp)\n            ),',
+    r'if \(onPlayQueue != null \|\| isVideo\) Modifier\.weight\(1f\)',
     "make video LazyColumn consume bounded remaining height"
 )
 
