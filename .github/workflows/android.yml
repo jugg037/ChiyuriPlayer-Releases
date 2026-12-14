@@ -2,7 +2,7 @@ name: Android release build
 
 on:
   push:
-    branches: [ "main", "release/0.6.8" ]
+    branches: [ "main", "release/0.6.9" ]
     paths:
       - ".github/workflows/android.yml"
       - ".github/scripts/patch_0412.py"
@@ -43,7 +43,7 @@ on:
       - ".github/scripts/patch_0449.py"
       - ".github/scripts/patch_0450.py"
       - ".github/scripts/patch_0451.py"
-      - ".github/scripts/patch_0452.py"
+      - ".github/scripts/patch_0453.py"
       - ".github/scripts/patch_0453.py"
       - ".github/scripts/patch_0454.py"
       - ".github/scripts/patch_0455.py"
@@ -70,7 +70,7 @@ on:
       - ".github/scripts/patch_0476.py"
       - ".github/scripts/patch_0477.py"
       - ".github/scripts/patch_0478.py"
-      - ".github/scripts/patch_0479.py"
+      - ".github/scripts/patch_0479.py"\n      - ".github/scripts/patch_0480.py"
       - "chiyuri_emblem.png"
       - ".github/assets/chiyuri_background.webp"
       - ".github/scripts/patch_0415.py"
@@ -89,8 +89,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      APP_VERSION_NAME: "0.6.8"
-      APP_VERSION_CODE: "452"
+      APP_VERSION_NAME: "0.6.9"
+      APP_VERSION_CODE: "453"
     steps:
       - name: Checkout public release repository
         uses: actions/checkout@v7
@@ -2289,7 +2289,7 @@ jobs:
       - name: Apply parallel audio, library, video, automation and network feature patches
         run: |
           set -euo pipefail
-          for patch in .github/scripts/patch_0435.py .github/scripts/patch_0436.py .github/scripts/patch_0437.py .github/scripts/patch_0438.py .github/scripts/patch_0439.py .github/scripts/patch_0440.py .github/scripts/patch_0441.py .github/scripts/patch_0442.py .github/scripts/patch_0443.py .github/scripts/patch_0444.py .github/scripts/patch_0445.py .github/scripts/patch_0446.py .github/scripts/patch_0447.py .github/scripts/patch_0448.py .github/scripts/patch_0449.py .github/scripts/patch_0450.py .github/scripts/patch_0451.py .github/scripts/patch_0452.py .github/scripts/patch_0453.py .github/scripts/patch_0454.py .github/scripts/patch_0455.py .github/scripts/patch_0456.py .github/scripts/patch_0457.py .github/scripts/patch_0458.py .github/scripts/patch_0459.py .github/scripts/patch_0460.py .github/scripts/patch_0461.py .github/scripts/patch_0462.py .github/scripts/patch_0463.py .github/scripts/patch_0464.py .github/scripts/patch_0465.py .github/scripts/patch_0466.py .github/scripts/patch_0467.py .github/scripts/patch_0468.py .github/scripts/patch_0469.py .github/scripts/patch_0470.py .github/scripts/patch_0471.py .github/scripts/patch_0472.py .github/scripts/patch_0473.py .github/scripts/patch_0474.py .github/scripts/patch_0475.py .github/scripts/patch_0476.py .github/scripts/patch_0477.py .github/scripts/patch_0478.py .github/scripts/patch_0479.py; do
+          for patch in .github/scripts/patch_0435.py .github/scripts/patch_0436.py .github/scripts/patch_0437.py .github/scripts/patch_0438.py .github/scripts/patch_0439.py .github/scripts/patch_0440.py .github/scripts/patch_0441.py .github/scripts/patch_0442.py .github/scripts/patch_0443.py .github/scripts/patch_0444.py .github/scripts/patch_0445.py .github/scripts/patch_0446.py .github/scripts/patch_0447.py .github/scripts/patch_0448.py .github/scripts/patch_0449.py .github/scripts/patch_0450.py .github/scripts/patch_0451.py .github/scripts/patch_0453.py .github/scripts/patch_0453.py .github/scripts/patch_0454.py .github/scripts/patch_0455.py .github/scripts/patch_0456.py .github/scripts/patch_0457.py .github/scripts/patch_0458.py .github/scripts/patch_0459.py .github/scripts/patch_0460.py .github/scripts/patch_0461.py .github/scripts/patch_0462.py .github/scripts/patch_0463.py .github/scripts/patch_0464.py .github/scripts/patch_0465.py .github/scripts/patch_0466.py .github/scripts/patch_0467.py .github/scripts/patch_0468.py .github/scripts/patch_0469.py .github/scripts/patch_0470.py .github/scripts/patch_0471.py .github/scripts/patch_0472.py .github/scripts/patch_0473.py .github/scripts/patch_0474.py .github/scripts/patch_0475.py .github/scripts/patch_0476.py .github/scripts/patch_0477.py .github/scripts/patch_0478.py .github/scripts/patch_0479.py .github/scripts/patch_0480.py; do
             echo "===== Applying $patch ====="
             python3 -u "$patch" | tee "patch_${patch##*_}.log"
           done
@@ -2338,14 +2338,14 @@ jobs:
           grep -F "30_000f" "$PKG/VideoGestureMath.kt"
           grep -F "0.5f" "$PKG/VideoGestureMath.kt"
           grep -F "lastPage" "$PKG/MediaLibraryPaging.kt"
-          grep -F "versionName = \"0.6.8\"" app/build.gradle.kts
+          grep -F "versionName = \"0.6.9\"" app/build.gradle.kts
           test -s "$PKG/VideoMiniPlayerState.kt"
           test -s "$TEST/VideoMiniPlayerStateTest.kt"
           grep -F 'shouldShowVideoMiniPlayer(tab, isVideoFullscreen)' "$PKG/MainActivity.kt"
           grep -F 'canControlVideoMiniPlayer(isCurrentVideoMedia, isCurrentNetworkMedia)' "$PKG/MainActivity.kt"
           grep -F 'rememberReactivePlayerVolume(context)' "$PKG/VolumeIndicator.kt"
           ! grep -F 'Выбрать дорожку субтитров' "$PKG/MainActivity.kt"
-          grep -F 'orElse("452")' app/build.gradle.kts
+          grep -F 'orElse("453")' app/build.gradle.kts
           for test in EqualizerPresetsTest.kt AudioEffectsSettingsTest.kt PlaybackHistoryStoreTest.kt MediaLibrarySortingTest.kt RadioStationStoreTest.kt VideoGestureMathTest.kt PlaybackOutputReconnectTest.kt AudioOutputProfileKeyTest.kt MediaLibraryPaginationTest.kt SmbAddressTest.kt LibraryBackupManagerTest.kt ReplayGainReaderTest.kt PlaybackWidgetActionsTest.kt LocalRecommendationsTest.kt MediaFileInfoFormattingTest.kt WebDavAddressTest.kt MediaLibraryHealthTest.kt VideoFrameCaptureTest.kt PlaybackPreferencesTest.kt DlnaSsdpParserTest.kt; do
             test -s "$TEST/$test"
           done
@@ -2394,7 +2394,7 @@ jobs:
           grep -F "parseSsdpResponse" "$PKG/DlnaDiscoveryClient.kt"
           grep -F "DlnaDiscoveryClient.discover" "$PKG/DlnaDiscoveryScreen.kt"
           grep -F "CHANGE_WIFI_MULTICAST_STATE" app/src/main/AndroidManifest.xml
-          grep -F 'versionName = "0.6.8"' app/build.gradle.kts
+          grep -F 'versionName = "0.6.9"' app/build.gradle.kts
           grep -F 'steps = 19' "$PKG/MainActivity.kt"
           grep -F 'fullscreenControlsVisible' "$PKG/MainActivity.kt"
           grep -F 'AnimatedVisibility' "$PKG/MainActivity.kt"
@@ -2420,8 +2420,8 @@ jobs:
           grep -F 'Включить автоматическую ориентацию' "$MAIN"
           grep -F 'rememberSaveable { mutableStateOf(false) }' "$MAIN"
           grep -F 'LaunchedEffect(hostActivity, currentMediaUri, isVideoFullscreen, fullscreenVideoPortrait, playing)' "$MAIN"
-          grep -F 'versionName = "0.6.8"' app/build.gradle.kts
-          grep -F 'orElse("452")' app/build.gradle.kts
+          grep -F 'versionName = "0.6.9"' app/build.gradle.kts
+          grep -F 'orElse("453")' app/build.gradle.kts
           echo "PASS: audio/video playback follows all device sensor orientations; fullscreen video can temporarily lock portrait and return to automatic mode."
 
       - name: Verify all four requested features
@@ -2506,7 +2506,7 @@ jobs:
           grep -F 'BloodLoader(progress = null' app/src/main/java/com/chiyuri/player/LyricsScreen.kt
           grep -F 'BloodLoader(progress = null' app/src/main/java/com/chiyuri/player/TrackDetailsComponents.kt
           grep -F 'BloodLoader(progress = null' app/src/main/java/com/chiyuri/player/LyricsMiniPanel.kt
-          grep -F 'orElse("452")' app/build.gradle.kts
+          grep -F 'orElse("453")' app/build.gradle.kts
           SPLASH=app/src/main/java/com/chiyuri/player/ChiyuriStartupSplash.kt
            test -s "$SPLASH"
            grep -F 'durationMillis = 5_000' "$SPLASH"
@@ -2519,7 +2519,7 @@ jobs:
            grep -F 'ChiyuriStartupSplash(Modifier.fillMaxSize().zIndex(100f))' app/src/main/java/com/chiyuri/player/MainActivity.kt
            echo "Original PNG alpha-masked blood texture, five-second 0-100% gothic startup splash and all integrations verified."
 
-      - name: Full pre-build audit for v0.6.8
+      - name: Full pre-build audit for v0.6.9
         run: |
           set -eu
           MINI=app/src/main/java/com/chiyuri/player/LyricsMiniPanel.kt
@@ -2537,7 +2537,7 @@ jobs:
           grep -F '0xFFFF263F.toInt()' "$LOADER"
           grep -F '0xFF240008.toInt()' "$LOADER"
           grep -F '0x66FF1E36' "$LOADER"
-          grep -F 'orElse("452")' app/build.gradle.kts
+          grep -F 'orElse("453")' app/build.gradle.kts
           grep -F 'Установлена версия " + AppUpdates.CURRENT_VERSION + " - " + AppUpdates.CURRENT_VERSION_CODE' "$UPDATES"
           echo "PASS: emblem, centered fit layout, dark scarlet texture, visual progress, no mini-player internet lookup and versionName-versionCode."
 
@@ -2572,8 +2572,8 @@ jobs:
           test ! -e app/src/main/res/values/colors.xml
           grep -F 'mutableIntStateOf(0)' "$MAIN"
           ! grep -R -E 'Uri\.parse\(|\.edit\(\)\.put|Bitmap\.createScaledBitmap|\.getPixel\(' app/src/main/java/com/chiyuri/player
-          grep -F 'versionName = "0.6.8"' "$GRADLE"
-          grep -F 'orElse("452")' "$GRADLE"
+          grep -F 'versionName = "0.6.9"' "$GRADLE"
+          grep -F 'orElse("453")' "$GRADLE"
           echo "Android 17 edge-to-edge, local-network permission, trusted media session, ABI, KTX and resources verified."
 
       - name: Upload platform audit diagnostics
@@ -2619,7 +2619,7 @@ jobs:
           grep -F 'FLAG_GRANT_WRITE_URI_PERMISSION' "$EDITOR"
           grep -F 'fun mediaStoreWriteUri(' "$REPO"
           grep -F 'fun isSameDocument(' "$REPO"
-          echo "Android write authorization is requested for MediaStore items and SAF documents before overwriting; verified Save As remains available. BassBoost removed; full-range player boost is verified after the 0.6.8 source patch."
+          echo "Android write authorization is requested for MediaStore items and SAF documents before overwriting; verified Save As remains available. BassBoost removed; full-range player boost is verified after the 0.6.9 source patch."
 
       - name: Verify update cancellation wiring
         run: |
@@ -2766,8 +2766,8 @@ jobs:
           root_gradle = Path("build.gradle.kts").read_text(encoding="utf-8")
           wrapper = Path("gradle/wrapper/gradle-wrapper.properties").read_text(encoding="utf-8")
           gothic = Path("app/src/main/java/com/chiyuri/player/GothicUi.kt").read_text(encoding="utf-8")
-          assert 'versionName = "0.6.8"' in gradle
-          assert 'orElse("452")' in gradle
+          assert 'versionName = "0.6.9"' in gradle
+          assert 'orElse("453")' in gradle
           assert "shouldShowVideoMiniPlayer(tab, isVideoFullscreen)" in main
           assert "rememberReactivePlayerVolume(context)" in Path("app/src/main/java/com/chiyuri/player/VolumeIndicator.kt").read_text(encoding="utf-8")
           assert "volumeBoostPercent(livePlayerVolume)" in Path("app/src/main/java/com/chiyuri/player/VolumeIndicator.kt").read_text(encoding="utf-8")
@@ -2872,12 +2872,9 @@ jobs:
           tag_name: v${{ env.APP_VERSION_NAME }}
           name: ChiyuriPlayer ${{ env.APP_VERSION_NAME }}
           body: |
-            - Загрузочный экран теперь длится ровно 5 секунд: эмблема плавно заполняется по часовой стрелке от 0 до 100%.
-            - Название изменено на «ChiyuriPlayer», увеличено и размещено в нижней части экрана.
-            - Добавлена подпись «Art by DemoNeSSa»; название заставки использует Unifraktur Cook, подпись автора — Unifraktur Maguntia.
-            - Подпись «Art by DemoNeSSa» переведена на отдельный готический шрифт Unifraktur Maguntia.
-            - Верхняя надпись приложения изменена на «ChiyuriPlayer» в том же шрифте Unifraktur Cook, что и название на заставке.
-            Версия приложения: 0.6.8 - 452.
+            - Подпись «Art by DemoNeSSa» на загрузочном экране переведена на шрифт Cinzel Decorative.
+            - Шрифт Cinzel Decorative включён в APK вместе с лицензией SIL Open Font License.
+            Версия приложения: 0.6.9 - 453.
           files: |
             app/build/outputs/apk/release/app-release.apk
             ChiyuriPlayer-${{ env.APP_VERSION_NAME }}.sha256
@@ -2888,8 +2885,8 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           set -eu
-          if git ls-remote --exit-code --heads origin release/0.6.8 >/dev/null; then
-            git push origin --delete release/0.6.8
+          if git ls-remote --exit-code --heads origin release/0.6.9 >/dev/null; then
+            git push origin --delete release/0.6.9
           else
             echo "Temporary release branch already absent."
           fi
