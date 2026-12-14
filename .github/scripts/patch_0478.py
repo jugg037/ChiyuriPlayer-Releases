@@ -128,6 +128,12 @@ internal fun ChiyuriStartupSplash(modifier: Modifier = Modifier) {
 
 gradle = Path("app/build.gradle.kts")
 g = gradle.read_text(encoding="utf-8")
+if g.count('versionName = "0.6.6"') == 1:
+    g = g.replace('versionName = "0.6.6"', 'versionName = "0.6.7"', 1)
+elif g.count('versionName = "0.6.7"') == 1:
+    print("patch_0478: versionName already 0.6.7")
+else:
+    raise SystemExit("patch_0478: versionName baseline mismatch")
 if g.count('orElse("450")') == 1:
     g = g.replace('orElse("450")', 'orElse("451")', 1)
 elif g.count('orElse("451")') == 1:
