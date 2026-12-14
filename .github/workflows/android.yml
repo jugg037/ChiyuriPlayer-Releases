@@ -2514,7 +2514,7 @@ jobs:
            grep -F 'ChiyuriPlayer' "$SPLASH"
            grep -F 'Art by DemoNeSSa' "$SPLASH"
            grep -F 'R.font.unifraktur_cook' "$SPLASH"
-           grep -F 'R.font.unifraktur_maguntia' "$SPLASH"
+           grep -F 'R.font.cinzel_decorative' "$SPLASH"
            grep -F 'fontFamily = creditGothic' "$SPLASH"
            grep -F 'Text("ChiyuriPlayer", color = Color.White' app/src/main/java/com/chiyuri/player/MainActivity.kt
            grep -F 'ChiyuriStartupSplash(Modifier.fillMaxSize().zIndex(100f))' app/src/main/java/com/chiyuri/player/MainActivity.kt
