@@ -12,7 +12,7 @@ font_dir.mkdir(parents=True, exist_ok=True)
 license_dir = Path("app/src/main/assets/licenses")
 license_dir.mkdir(parents=True, exist_ok=True)
 
-font_url = "https://raw.githubusercontent.com/google/fonts/main/ofl/unifrakturmaguntia/UnifrakturMaguntia-Regular.ttf"
+font_url = "https://raw.githubusercontent.com/google/fonts/main/ofl/unifrakturmaguntia/UnifrakturMaguntia-Book.ttf"
 license_url = "https://raw.githubusercontent.com/google/fonts/main/ofl/unifrakturmaguntia/OFL.txt"
 font_path = font_dir / "unifraktur_maguntia.ttf"
 license_path = license_dir / "UnifrakturMaguntia-OFL.txt"
