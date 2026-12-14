@@ -47,7 +47,7 @@ splash.write_text(source, encoding="utf-8")
 
 # Replace only the branded top-bar wordmark, not unrelated occurrences of the name.
 source = main.read_text(encoding="utf-8")
-old = 'Text("Chiyuri", color = Color(0xFF8B0000), fontSize = 25.sp, fontFamily = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(com.chiyuri.player.R.font.unifraktur_cook)), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color(0xFFFF2038), offset = androidx.compose.ui.geometry.Offset(0f, 2f), blurRadius = 9f)))'
+old = 'Text("Chiyuri", color = MaterialTheme.colorScheme.primary, fontSize = 25.sp, fontFamily = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(com.chiyuri.player.R.font.unifraktur_cook)), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color(0xFFFF2038), offset = androidx.compose.ui.geometry.Offset(0f, 2f), blurRadius = 9f)))'
 new = 'Text("ChiyuriPlayer", color = Color.White, fontSize = 25.sp, fontFamily = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(com.chiyuri.player.R.font.unifraktur_cook)), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)'
 if source.count(old) == 1:
     source = source.replace(old, new, 1)
