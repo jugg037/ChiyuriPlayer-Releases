@@ -2295,7 +2295,7 @@ jobs:
 
       - name: Audit parallel feature integrations and regression tests
         run: |
-          set -eu
+          set -eux
           PKG=app/src/main/java/com/chiyuri/player
           TEST=app/src/test/java/com/chiyuri/player
           grep -F "List(10) { 0f }" "$PKG/AudioEffectsSettings.kt"
