@@ -2384,7 +2384,7 @@ jobs:
           grep -F 'transition_fade_ms' "$PKG/PlaybackPreferencesStore.kt"
           grep -F 'calculateFadeOutGain' "$PKG/PlaybackService.kt"
           grep -F 'Плавный переход' "$PKG/PartyModeScreen.kt"
-          grep -E 'gradle-9.9.3-(bin|all)\.zip' gradle/wrapper/gradle-wrapper.properties
+          grep -E 'gradle-9.9.4-(bin|all)\.zip' gradle/wrapper/gradle-wrapper.properties
           grep -F "slf4j-nop:2.0.20" app/build.gradle.kts
           grep -F 'tools:ignore="Overdraw"' app/src/main/res/layout/widget_player.xml
           grep -F "mutableIntStateOf(0)" "$PKG/MediaLibraryHealthScreen.kt"
@@ -2682,7 +2682,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "9.9.3"
+          gradle-version: "9.9.4"
 
       - name: Restore release signing key
         env:
@@ -2782,7 +2782,7 @@ jobs:
           assert "padding(bottom = 70.dp)" in main
           assert 'com.android.application") version "9.5.0"' in root_gradle
           assert 'org.jetbrains.kotlin.plugin.compose") version "2.4.10"' in root_gradle
-          assert "gradle-9.9.3-bin.zip" in wrapper
+          assert "gradle-9.9.4-bin.zip" in wrapper
           for name in ("expandedAudioMiniPlayer", "expandedVideoMiniPlayer", "expandedNetworkMiniPlayer"):
               assert name in main, f"Missing independent state: {name}"
           assert "expandedMiniPlayer" not in main
