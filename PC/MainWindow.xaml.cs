@@ -114,7 +114,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true) return;
         try
         {
-            var added = _player.AddSlave(MediaSlaveType.Subtitle, new Uri(dialog.FileName), true);
+            var added = _player.AddSlave(MediaSlaveType.Subtitle, new Uri(dialog.FileName).AbsoluteUri, true);
             StatusText.Text = added ? "Внешние субтитры подключены." : "Не удалось подключить субтитры.";
         }
         catch (Exception ex)
