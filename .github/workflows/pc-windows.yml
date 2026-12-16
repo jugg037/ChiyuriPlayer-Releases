@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: chiyuriplayer-pc-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: windows-latest
@@ -25,17 +29,25 @@ jobs:
       - name: Build
         run: dotnet build PC/ChiyuriPlayer.PC.csproj -c Release --no-restore
       - name: Publish portable EXE
-        run: dotnet publish PC/ChiyuriPlayer.PC.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+        run: dotnet publish PC/ChiyuriPlayer.PC.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o PC/artifacts/win-x64
       - name: Verify executable
         shell: pwsh
         run: |
-          $exe = Get-ChildItem PC/bin/Release -Recurse -Filter ChiyuriPlayer.exe | Where-Object { $_.FullName -match 'publish' } | Select-Object -First 1
+          $exe = Get-Item PC/artifacts/win-x64/ChiyuriPlayer.exe
           if (-not $exe) { throw "ChiyuriPlayer.exe was not produced" }
           if ($exe.Length -lt 1000000) { throw "Published executable is unexpectedly small" }
-          Get-FileHash $exe.FullName -Algorithm SHA256 | Format-List
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  ChiyuriPlayer.exe" | Out-File PC/artifacts/win-x64/ChiyuriPlayer.exe.sha256 -Encoding ascii
+          $process = Start-Process -FilePath $exe.FullName -PassThru
+          Start-Sleep -Seconds 5
+          if ($process.HasExited) { throw "Application exited during startup with code $($process.ExitCode)" }
+          Stop-Process -Id $process.Id -Force
+          Write-Host "EXE startup smoke test passed; SHA-256: $hash"
       - uses: actions/upload-artifact@v4
         with:
           name: ChiyuriPlayer-PC-Windows-x64
-          path: PC/bin/Release/**/publish/ChiyuriPlayer.exe
+          path: |
+            PC/artifacts/win-x64/ChiyuriPlayer.exe
+            PC/artifacts/win-x64/ChiyuriPlayer.exe.sha256
           if-no-files-found: error
           retention-days: 30
