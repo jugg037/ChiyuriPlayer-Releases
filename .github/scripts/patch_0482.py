@@ -94,6 +94,21 @@ replace_once(
 
 capture = ROOT / "VideoFrameCapture.kt"
 replace_once(capture, "bitmap!!.compress(", "bitmap.compress(", "video frame bitmap")
+replace_once(
+    ROOT / "WebDavDataSource.kt",
+    """            val body = opened.body ?: run {
+                opened.close()
+                throw IOException("WebDAV вернул пустой файл")
+            }""",
+    "            val body = opened.body",
+    "WebDAV non-null response body"
+)
+replace_once(
+    ROOT / "WebDavNetworkClient.kt",
+    '            val xml = response.body?.string() ?: throw IOException("WebDAV не вернул список файлов")',
+    "            val xml = response.body.string()",
+    "WebDAV non-null response body string"
+)
 
 test_file = Path("app/src/test/java/com/chiyuri/player/AppUpdatesVersionParserTest.kt")
 test_content = '''package com.chiyuri.player
