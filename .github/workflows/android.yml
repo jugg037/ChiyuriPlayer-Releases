@@ -2877,11 +2877,11 @@ jobs:
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
-          unzip -l "$APK" | grep -F "assets/licenses/CinzelDecorative-OFL.txt" >/dev/null
-          unzip -l "$APK" | grep -F "res/font/cinzel_decorative.ttf" >/dev/null
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$APK"
           AAPT2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
           test -x "$AAPT2"
+          unzip -l "$APK" | grep -F "assets/licenses/CinzelDecorative-OFL.txt" >/dev/null
+          "$AAPT2" dump resources "$APK" | grep -F "cinzel_decorative" >/dev/null
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$APK"
           BADGING="$("$AAPT2" dump badging "$APK")"
           printf '%s\n' "$BADGING" | grep "^package:"
           printf '%s\n' "$BADGING" | grep -F "package: name='com.chiyuri.player' versionCode='$APP_VERSION_CODE' versionName='$APP_VERSION_NAME'" >/dev/null
