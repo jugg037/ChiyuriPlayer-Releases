@@ -2880,15 +2880,12 @@ jobs:
           unzip -l "$APK" | grep -F "assets/licenses/CinzelDecorative-OFL.txt" >/dev/null
           unzip -l "$APK" | grep -F "res/font/cinzel_decorative.ttf" >/dev/null
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$APK"
-          APK_ANALYZER="$ANDROID_HOME/cmdline-tools/22.0/bin/apkanalyzer"
-          test -x "$APK_ANALYZER"
-          ACTUAL_PACKAGE="$("$APK_ANALYZER" manifest application-id "$APK")"
-          ACTUAL_VERSION_CODE="$("$APK_ANALYZER" manifest version-code "$APK")"
-          ACTUAL_VERSION_NAME="$("$APK_ANALYZER" manifest version-name "$APK")"
-          echo "APK manifest: package=$ACTUAL_PACKAGE versionName=$ACTUAL_VERSION_NAME versionCode=$ACTUAL_VERSION_CODE"
-          test "$ACTUAL_PACKAGE" = "com.chiyuri.player"
-          test "$ACTUAL_VERSION_CODE" = "$APP_VERSION_CODE"
-          test "$ACTUAL_VERSION_NAME" = "$APP_VERSION_NAME"
+          AAPT2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          test -x "$AAPT2"
+          BADGING="$("$AAPT2" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | grep "^package:"
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.chiyuri.player' versionCode='$APP_VERSION_CODE' versionName='$APP_VERSION_NAME'" >/dev/null
+          echo "APK manifest verified: versionName=$APP_VERSION_NAME versionCode=$APP_VERSION_CODE"
           sha256sum "$APK" | tee ChiyuriPlayer-$APP_VERSION_NAME.sha256
 
       - name: Upload APK artifact
