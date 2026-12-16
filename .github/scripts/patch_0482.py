@@ -33,7 +33,7 @@ for name, expected in expected_optins.items():
     if count not in (0, expected):
         raise SystemExit(f"patch_0482: unexpected @OptIn count in {name}: {count}, expected {expected}")
     source = (ROOT / name).read_text(encoding="utf-8")
-    if "@OptIn(" in source and "UnstableApi::class" in source:
+    if "@OptIn(UnstableApi::class)" in source or "@OptIn(androidx.media3.common.util.UnstableApi::class)" in source:
         raise SystemExit(f"patch_0482: redundant Kotlin @OptIn remains in {name}")
 
 updates = ROOT / "AppUpdates.kt"
