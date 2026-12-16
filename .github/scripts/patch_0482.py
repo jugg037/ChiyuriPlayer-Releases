@@ -46,6 +46,36 @@ for name, expected in expected_optins.items():
         raise SystemExit(f"patch_0482: redundant Kotlin @OptIn remains in {name}")
 
 updates = ROOT / "AppUpdates.kt"
+replace_once(
+    updates,
+    '''    const val CURRENT_VERSION = BuildConfig.VERSION_NAME
+    const val CURRENT_VERSION_CODE = BuildConfig.VERSION_CODE
+
+    fun autoEnabled(context: Context)''',
+    '''    const val CURRENT_VERSION = BuildConfig.VERSION_NAME
+    const val CURRENT_VERSION_CODE = BuildConfig.VERSION_CODE
+
+    internal fun parseReleaseVersionCode(body: String): Int? {
+        val explicit = Regex("""(?im)^\s*versionCode\s*[:=]\s*(\d+)\s*$""").find(body)
+            ?.groupValues?.getOrNull(1)?.toIntOrNull()
+        if (explicit != null) return explicit
+        return Regex("""(?im)^\s*Версия приложения:\s*\d+(?:\.\d+){2}\s*[-–]\s*(\d+)\.?\s*$""").find(body)
+            ?.groupValues?.getOrNull(1)?.toIntOrNull()
+    }
+
+    fun autoEnabled(context: Context)''',
+    "release versionCode parser"
+)
+replace_once(
+    updates,
+    '''            val declaredVersionCode = Regex("""(?im)^\s*versionCode\s*[:=]\s*(\d+)\s*$""")
+                .find(json.optString("body"))
+                ?.groupValues
+                ?.getOrNull(1)
+                ?.toIntOrNull()''',
+    '''            val declaredVersionCode = parseReleaseVersionCode(json.optString("body"))''',
+    "use release versionCode parser"
+)
 replace_once(updates, "apk!!.getString(", "apk.getString(", "APK asset non-null access")
 replace_once(updates, "checksum!!.getString(", "checksum.getString(", "checksum asset non-null access")
 replace_once(updates, "apk!!.optLong(", "apk.optLong(", "APK size non-null access")
@@ -64,6 +94,37 @@ replace_once(
 
 capture = ROOT / "VideoFrameCapture.kt"
 replace_once(capture, "bitmap!!.compress(", "bitmap.compress(", "video frame bitmap")
+
+test_file = Path("app/src/test/java/com/chiyuri/player/AppUpdatesVersionParserTest.kt")
+test_content = '''package com.chiyuri.player
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class AppUpdatesVersionParserTest {
+    @Test
+    fun parsesVersionCodeFromCurrentReleaseNotes() {
+        assertEquals(454, AppUpdates.parseReleaseVersionCode("Изменения\\nВерсия приложения: 0.6.10 - 454."))
+    }
+
+    @Test
+    fun parsesExplicitVersionCodeField() {
+        assertEquals(455, AppUpdates.parseReleaseVersionCode("versionCode: 455"))
+    }
+
+    @Test
+    fun returnsNullWhenReleaseNotesDoNotDeclareVersionCode() {
+        assertNull(AppUpdates.parseReleaseVersionCode("Исправления и улучшения."))
+    }
+}
+'''
+if test_file.exists():
+    if test_file.read_text(encoding="utf-8") != test_content:
+        raise SystemExit("patch_0482: AppUpdatesVersionParserTest already exists with different content")
+else:
+    test_file.parent.mkdir(parents=True, exist_ok=True)
+    test_file.write_text(test_content, encoding="utf-8")
 
 # Replace remaining force unwraps with stable local snapshots or validated children.
 replace_once(
