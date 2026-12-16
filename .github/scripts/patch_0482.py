@@ -53,7 +53,14 @@ replace_once(updates, "(currentWorkInfo?.tags ?: emptySet())", "currentWorkInfo.
 
 lyrics = ROOT / "LyricsScreen.kt"
 replace_once(lyrics, "embedded?.plainLyrics?.let", "embedded.plainLyrics?.let", "embedded plain lyrics")
-replace_once(lyrics, "embedded?.syncedLyrics", "embedded.syncedLyrics", "embedded synced lyrics")
+replace_once(
+    lyrics,
+    """                                embedded.plainLyrics?.let(LyricsTextFormatter::format),
+                                embedded?.syncedLyrics""",
+    """                                embedded.plainLyrics?.let(LyricsTextFormatter::format),
+                                embedded.syncedLyrics""",
+    "embedded synced lyrics in validated branch"
+)
 
 capture = ROOT / "VideoFrameCapture.kt"
 replace_once(capture, "bitmap!!.compress(", "bitmap.compress(", "video frame bitmap")
