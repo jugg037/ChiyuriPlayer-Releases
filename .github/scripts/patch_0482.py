@@ -61,38 +61,69 @@ replace_once(capture, "bitmap!!.compress(", "bitmap.compress(", "video frame bit
 # Replace remaining force unwraps with stable local snapshots or validated children.
 replace_once(
     ROOT / "AudioVisualizer.kt",
-    "        appContext = context.applicationContext\\n        player = exoPlayer\\n        val prefs = appContext!!.getSharedPreferences(\\"visualizer_settings\\", Context.MODE_PRIVATE)",
-    "        val app = context.applicationContext\\n        appContext = app\\n        player = exoPlayer\\n        val prefs = app.getSharedPreferences(\\"visualizer_settings\\", Context.MODE_PRIVATE)",
+    """        appContext = context.applicationContext
+        player = exoPlayer
+        val prefs = appContext!!.getSharedPreferences("visualizer_settings", Context.MODE_PRIVATE)""",
+    """        val app = context.applicationContext
+        appContext = app
+        player = exoPlayer
+        val prefs = app.getSharedPreferences("visualizer_settings", Context.MODE_PRIVATE)""",
     "visualizer application context"
 )
 replace_once(
     ROOT / "TrackDetailsComponents.kt",
-    "        if (bitmap != null) {\\n            Image(\\n                bitmap = bitmap!!.asImageBitmap(),",
-    "        val currentBitmap = bitmap\\n        if (currentBitmap != null) {\\n            Image(\\n                bitmap = currentBitmap.asImageBitmap(),",
+    """        if (bitmap != null) {
+            Image(
+                bitmap = bitmap!!.asImageBitmap(),""",
+    """        val currentBitmap = bitmap
+        if (currentBitmap != null) {
+            Image(
+                bitmap = currentBitmap.asImageBitmap(),""",
     "artwork bitmap snapshot"
 )
 replace_once(
     ROOT / "MediaFileInfo.kt",
-    "    androidx.compose.material3.AlertDialog(\\n        onDismissRequest = onDismiss,",
-    "    val currentInfo = info\\n    androidx.compose.material3.AlertDialog(\\n        onDismissRequest = onDismiss,",
+    """    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,""",
+    """    val currentInfo = info
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,""",
     "file info state snapshot"
 )
 replace_once(
     ROOT / "MediaFileInfo.kt",
-    "                } else if (info == null) {\\n                    androidx.compose.material3.Text(\\"Нет выбранного файла.\\")\\n                } else {\\n                    val value = info!!",
-    "                } else if (currentInfo == null) {\\n                    androidx.compose.material3.Text(\\"Нет выбранного файла.\\")\\n                } else {\\n                    val value = currentInfo",
+    """                } else if (info == null) {
+                    androidx.compose.material3.Text("Нет выбранного файла.")
+                } else {
+                    val value = info!!""",
+    """                } else if (currentInfo == null) {
+                    androidx.compose.material3.Text("Нет выбранного файла.")
+                } else {
+                    val value = currentInfo""",
     "file info non-null access"
 )
 replace_once(
     ROOT / "MainActivity.kt",
-    "                controller = future.get()\\n                setContent {\\n                    ChiyuriTheme {\\n                        PlayerHome(\\n                            player = controller!!,",
-    "                val mediaController = future.get()\\n                controller = mediaController\\n                setContent {\\n                    ChiyuriTheme {\\n                        PlayerHome(\\n                            player = mediaController,",
+    """                controller = future.get()
+                setContent {
+                    ChiyuriTheme {
+                        PlayerHome(
+                            player = controller!!,""",
+    """                val mediaController = future.get()
+                controller = mediaController
+                setContent {
+                    ChiyuriTheme {
+                        PlayerHome(
+                            player = mediaController,""",
     "media controller future result"
 )
 replace_once(
     ROOT / "MainActivity.kt",
-    "    Column(modifier = modifier.fillMaxWidth()) {\\n        if (selectedPlaylist == null) {",
-    "    val currentPlaylist = selectedPlaylist\\n    Column(modifier = modifier.fillMaxWidth()) {\\n        if (currentPlaylist == null) {",
+    """    Column(modifier = modifier.fillMaxWidth()) {
+        if (selectedPlaylist == null) {""",
+    """    val currentPlaylist = selectedPlaylist
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (currentPlaylist == null) {""",
     "playlist state snapshot"
 )
 replace_once(
@@ -103,20 +134,34 @@ replace_once(
 )
 replace_once(
     ROOT / "Mp4MetadataWriter.kt",
-    "            val root = parseSingleBox(originalMoov)\\n            require(root.type == \\"moov\\" && root.children != null) { \\"Повреждена структура moov atom.\\" }\\n            require(root.children!!.none { it.type == \\"cmov\\" || it.type == \\"mvex\\" }) {",
-    "            val root = parseSingleBox(originalMoov)\\n            require(root.type == \\"moov\\") { \\"Повреждена структура moov atom.\\" }\\n            val rootChildren = root.children ?: error(\\"Повреждена структура moov atom.\\")\\n            require(rootChildren.none { it.type == \\"cmov\\" || it.type == \\"mvex\\" }) {",
+    """            val root = parseSingleBox(originalMoov)
+            require(root.type == "moov" && root.children != null) { "Повреждена структура moov atom." }
+            require(root.children!!.none { it.type == "cmov" || it.type == "mvex" }) {""",
+    """            val root = parseSingleBox(originalMoov)
+            require(root.type == "moov") { "Повреждена структура moov atom." }
+            val rootChildren = root.children ?: error("Повреждена структура moov atom.")
+            require(rootChildren.none { it.type == "cmov" || it.type == "mvex" }) {""",
     "MP4 root children validation"
 )
 replace_once(
     ROOT / "Mp4MetadataWriter.kt",
-    "    private fun serializeBox(box: Box): ByteArray {\\n        val body = if (box.children != null) {\\n            val output = java.io.ByteArrayOutputStream()\\n            output.write(box.prefix)\\n            box.children!!.forEach { output.write(serializeBox(it)) }",
-    "    private fun serializeBox(box: Box): ByteArray {\\n        val children = box.children\\n        val body = if (children != null) {\\n            val output = java.io.ByteArrayOutputStream()\\n            output.write(box.prefix)\\n            children.forEach { output.write(serializeBox(it)) }",
+    """    private fun serializeBox(box: Box): ByteArray {
+        val body = if (box.children != null) {
+            val output = java.io.ByteArrayOutputStream()
+            output.write(box.prefix)
+            box.children!!.forEach { output.write(serializeBox(it)) }""",
+    """    private fun serializeBox(box: Box): ByteArray {
+        val children = box.children
+        val body = if (children != null) {
+            val output = java.io.ByteArrayOutputStream()
+            output.write(box.prefix)
+            children.forEach { output.write(serializeBox(it)) }""",
     "MP4 child serialization"
 )
 replace_once(
     ROOT / "VideoGalleryTile.kt",
-    "                if (thumbnail != null) {\\n                    Image(thumbnail!!.asImageBitmap(),",
-    "                val currentThumbnail = thumbnail\\n                if (currentThumbnail != null) {\\n                    Image(currentThumbnail.asImageBitmap(),",
+    "                if (thumbnail != null) {\n                    Image(thumbnail!!.asImageBitmap(),",
+    "                val currentThumbnail = thumbnail\n                if (currentThumbnail != null) {\n                    Image(currentThumbnail.asImageBitmap(),",
     "video thumbnail snapshot"
 )
 
