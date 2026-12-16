@@ -14,11 +14,11 @@
 | Stream | Current implementation | Further work |
 |---|---|---|
 | Playback | Audio/video, queue, next/previous, repeat off/all/one, shuffle, hotkeys | Crossfade, gapless transitions |
-| Library | Recursive local and UNC scan; duplicate and reparse-point protection | Artwork tiles, search, grouping |
+| Library | Recursive local and UNC scan; duplicate and reparse-point protection; filtered search, drag-and-drop, favorites | Artwork tiles, grouping |
 | Playlist import | M3U/M3U8/PLS; relative paths, network stream URLs, dedupe, PLS numeric order | More playlist formats |
 | Metadata | Tag read/write; safe backup before changes; lyric tags and LRC fallback; Front Cover editing | Embedded artwork display across all formats, advanced tag formats |
 | Playlists | Create/save/load/delete playlists | Drag/drop reorder and smart playlists |
-| Video | Embedded VLC surface, external subtitles, fullscreen controls with auto-hide | Aspect presets, subtitle track selector |
+| Video | Embedded VLC surface, external subtitles, fullscreen controls with auto-hide and seek slider | Aspect presets, subtitle track selector |
 | Audio | Volume 0–200%, native VLC equalizer, presets, persistent preamp/bands, artwork view | Spectrum visualizer, output-device selector |
 | Network | HTTP(S), RTSP, RTMP, UDP, TCP, MMS, SMB and FTP source URLs; Windows UNC folder scan; WebDAV PROPFIND browser | Credential vault and server bookmarks |
 | Desktop | Dark burgundy UI, settings persistence, shortcuts | System tray, system media keys, update UI |

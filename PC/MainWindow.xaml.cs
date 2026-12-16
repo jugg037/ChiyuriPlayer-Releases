@@ -63,17 +63,24 @@ public partial class MainWindow : Window
         _player.LengthChanged += (_, e) => Dispatcher.BeginInvoke(new Action(() =>
         {
             SeekSlider.Maximum = Math.Max(1, e.Length);
+            FullscreenSeekSlider.Maximum = Math.Max(1, e.Length);
             DurationText.Text = FormatTime(e.Length);
+            FullscreenDurationText.Text = FormatTime(e.Length);
         }));
         _player.TimeChanged += (_, e) => Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (_player.IsSeekable && !SeekSlider.IsMouseCaptureWithin)
+            if (_player.IsSeekable &&
+                !SeekSlider.IsMouseCaptureWithin &&
+                !FullscreenSeekSlider.IsMouseCaptureWithin)
             {
                 _seekUpdateInProgress = true;
-                SeekSlider.Value = Math.Clamp(e.Time, 0, Math.Max(1, SeekSlider.Maximum));
+                var position = Math.Clamp(e.Time, 0, Math.Max(1, SeekSlider.Maximum));
+                SeekSlider.Value = position;
+                FullscreenSeekSlider.Value = position;
                 _seekUpdateInProgress = false;
             }
             PositionText.Text = FormatTime(e.Time);
+            FullscreenPositionText.Text = FormatTime(e.Time);
         }));
         _player.EndReached += (_, _) => Dispatcher.BeginInvoke(new Action(HandleEndReached));
         _player.Playing += (_, _) => Dispatcher.BeginInvoke(new Action(() => PlayPauseButton.Content = "❚❚"));
@@ -921,6 +928,12 @@ public partial class MainWindow : Window
     {
         if (!_seekUpdateInProgress && _player.IsSeekable)
             _player.Time = (long)SeekSlider.Value;
+    }
+
+    private void FullscreenSeek_Changed(object sender, MouseButtonEventArgs e)
+    {
+        if (!_seekUpdateInProgress && _player.IsSeekable)
+            _player.Time = (long)FullscreenSeekSlider.Value;
     }
 
     private static string FormatTime(long milliseconds)

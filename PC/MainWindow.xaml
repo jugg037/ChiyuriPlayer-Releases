@@ -85,15 +85,34 @@
             </Border>
             <Border x:Name="FullscreenControls" VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
                     Background="#DD10090C" Padding="12" Visibility="Collapsed" Opacity="0">
-              <DockPanel LastChildFill="False">
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                  <Button Content="▶ / ❚❚" Click="FullscreenPlayPause_Click"/>
-                  <Button Content="Субтитры" Click="FullscreenSubtitles_Click"/>
-                  <TextBlock x:Name="FullscreenTrackText" Text="ChiyuriPlayer" VerticalAlignment="Center"
-                             Margin="12,0,0,0" Foreground="#F5EDEF"/>
-                </StackPanel>
-                <Button Content="Выйти из полного экрана  ✕" DockPanel.Dock="Right" Click="FullscreenExit_Click"/>
-              </DockPanel>
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <DockPanel LastChildFill="False">
+                  <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                    <Button Content="▶ / ❚❚" Click="FullscreenPlayPause_Click"/>
+                    <Button Content="Субтитры" Click="FullscreenSubtitles_Click"/>
+                    <TextBlock x:Name="FullscreenTrackText" Text="ChiyuriPlayer" VerticalAlignment="Center"
+                               Margin="12,0,0,0" Foreground="#F5EDEF"/>
+                  </StackPanel>
+                  <Button Content="Выйти из полного экрана  ✕" DockPanel.Dock="Right" Click="FullscreenExit_Click"/>
+                </DockPanel>
+                <Grid Grid.Row="1" Margin="4,8,4,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock x:Name="FullscreenPositionText" Text="00:00" VerticalAlignment="Center"
+                             Foreground="#D8B9C2" Margin="0,0,10,0"/>
+                  <Slider x:Name="FullscreenSeekSlider" Grid.Column="1" Minimum="0" Maximum="1000" Value="0"
+                          PreviewMouseLeftButtonUp="FullscreenSeek_Changed"/>
+                  <TextBlock x:Name="FullscreenDurationText" Grid.Column="2" Text="00:00" VerticalAlignment="Center"
+                             Foreground="#D8B9C2" Margin="10,0,0,0"/>
+                </Grid>
+              </Grid>
             </Border>
           </Grid>
         </Border>
