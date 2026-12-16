@@ -2341,7 +2341,7 @@ jobs:
           grep -F "30_000f" "$PKG/VideoGestureMath.kt"
           grep -F "0.5f" "$PKG/VideoGestureMath.kt"
           grep -F "lastPage" "$PKG/MediaLibraryPaging.kt"
-          grep -F "versionName = \"0.6.9\"" app/build.gradle.kts
+          grep -F "versionName = \"0.6.10\"" app/build.gradle.kts
           test -s "$PKG/VideoMiniPlayerState.kt"
           test -s "$TEST/VideoMiniPlayerStateTest.kt"
           grep -F 'shouldShowVideoMiniPlayer(tab, isVideoFullscreen)' "$PKG/MainActivity.kt"
