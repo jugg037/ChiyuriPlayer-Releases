@@ -12,6 +12,8 @@ public partial class MainWindow : Window
     private readonly LibVLC _libVlc = new("--no-video-title-show");
     private readonly MediaPlayer _player;
     private readonly MediaLibrary _library = new();
+    private readonly MetadataService _metadata = new();
+    private bool _suppressSelection;
     private readonly ObservableCollection<MediaEntry> _items = new();
     private readonly List<string> _folders = new();
     private int _current = -1;
@@ -64,7 +66,7 @@ public partial class MainWindow : Window
 
     private void LibraryList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (LibraryList.SelectedItem is MediaEntry entry)
+        if (!_suppressSelection && LibraryList.SelectedItem is MediaEntry entry)
         {
             _current = _items.IndexOf(entry);
             PlayPath(entry.Path);
@@ -93,8 +95,33 @@ public partial class MainWindow : Window
     {
         if (_items.Count == 0) return;
         _current = (index + _items.Count) % _items.Count;
+        _suppressSelection = true;
         LibraryList.SelectedIndex = _current;
+        _suppressSelection = false;
         PlayPath(_items[_current].Path);
+    }
+
+    private void EditMetadata_Click(object sender, RoutedEventArgs e)
+    {
+        if (LibraryList.SelectedItem is not MediaEntry entry)
+        {
+            StatusText.Text = "Сначала выберите файл в медиатеке.";
+            return;
+        }
+        try
+        {
+            var editor = new MetadataEditorWindow(_metadata.Read(entry.Path)) { Owner = this };
+            if (editor.ShowDialog() == true)
+            {
+                _metadata.Save(entry.Path, editor.Result);
+                StatusText.Text = "Метаданные сохранены.";
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Не удалось прочитать или сохранить метаданные: " + ex.Message,
+                "ChiyuriPlayer", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void Volume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
