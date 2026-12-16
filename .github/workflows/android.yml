@@ -2645,6 +2645,7 @@ jobs:
         run: |
           set -eu
           UPDATES=app/src/main/java/com/chiyuri/player/AppUpdates.kt
+          grep -F 'val declaredVersionCode = parseReleaseVersionCode(json.optString("body"))' "$UPDATES"
           grep -F 'LaunchedEffect(context, update?.versionCode)' "$UPDATES"
           grep -F '"chiyuri_update_version_" + targetVersionCode in it.tags' "$UPDATES"
           grep -F 'val currentWorkInfo = workInfo?.takeIf' "$UPDATES"
