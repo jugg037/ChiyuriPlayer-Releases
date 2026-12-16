@@ -1,0 +1,109 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Controls;
+using LibVLCSharp.Shared;
+using Microsoft.Win32;
+using ChiyuriPlayer.PC.Services;
+
+namespace ChiyuriPlayer.PC;
+
+public partial class MainWindow : Window
+{
+    private readonly LibVLC _libVlc = new("--no-video-title-show");
+    private readonly MediaPlayer _player;
+    private readonly MediaLibrary _library = new();
+    private readonly ObservableCollection<MediaEntry> _items = new();
+    private readonly List<string> _folders = new();
+    private int _current = -1;
+    private bool _changingSeek;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        _player = new MediaPlayer(_libVlc);
+        VideoSurface.MediaPlayer = _player;
+        LibraryList.ItemsSource = _items;
+        _player.Volume = 80;
+        _player.LengthChanged += (_, e) => Dispatcher.Invoke(() => SeekSlider.Maximum = Math.Max(1, e.Length));
+        _player.TimeChanged += (_, e) => Dispatcher.Invoke(() =>
+        {
+            if (!_changingSeek && !_player.IsSeekable) return;
+            if (!_changingSeek) SeekSlider.Value = e.Time;
+        });
+        _player.EndReached += (_, _) => Dispatcher.BeginInvoke(Next);
+        Closed += (_, _) => { _player.Dispose(); _libVlc.Dispose(); };
+    }
+
+    private async void AddFolder_Click(object sender, RoutedEventArgs e)
+    {
+        using var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = "Выберите папку медиатеки" };
+        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK && !_folders.Contains(dialog.SelectedPath))
+        { _folders.Add(dialog.SelectedPath); await ScanAsync(); }
+    }
+
+    private async void Scan_Click(object sender, RoutedEventArgs e) => await ScanAsync();
+
+    private async Task ScanAsync()
+    {
+        StatusText.Text = "Сканирование медиатеки…";
+        try
+        {
+            var entries = await _library.ScanAsync(_folders);
+            _items.Clear();
+            foreach (var item in entries) _items.Add(item);
+            StatusText.Text = $"Найдено файлов: {_items.Count}";
+        }
+        catch (Exception ex) { StatusText.Text = "Ошибка сканирования: " + ex.Message; }
+    }
+
+    private void OpenFile_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = "Медиафайлы|*.mp3;*.flac;*.wav;*.m4a;*.aac;*.ogg;*.opus;*.mp4;*.mkv;*.avi;*.mov;*.webm|Все файлы|*.*" };
+        if (dialog.ShowDialog() == true) PlayPath(dialog.FileName);
+    }
+
+    private void LibraryList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (LibraryList.SelectedItem is MediaEntry entry)
+        {
+            _current = _items.IndexOf(entry);
+            PlayPath(entry.Path);
+        }
+    }
+
+    private void PlayPath(string path)
+    {
+        using var media = new Media(_libVlc, new Uri(path));
+        _player.Play(media);
+        NowPlayingText.Text = System.IO.Path.GetFileName(path);
+        StatusText.Text = "Воспроизведение";
+    }
+
+    private void PlayPause_Click(object sender, RoutedEventArgs e)
+    {
+        if (_player.Media is null && _items.Count > 0) { _current = 0; PlayPath(_items[0].Path); }
+        else if (_player.IsPlaying) _player.Pause();
+        else _player.Play();
+    }
+
+    private void Previous_Click(object sender, RoutedEventArgs e) => PlayIndex(_current - 1);
+    private void Next_Click(object sender, RoutedEventArgs e) => PlayIndex(_current + 1);
+    private void Next() => PlayIndex(_current + 1);
+    private void PlayIndex(int index)
+    {
+        if (_items.Count == 0) return;
+        _current = (index + _items.Count) % _items.Count;
+        LibraryList.SelectedIndex = _current;
+        PlayPath(_items[_current].Path);
+    }
+
+    private void Volume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_player is not null) _player.Volume = (int)e.NewValue;
+    }
+
+    private void Seek_Changed(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (_player.IsSeekable) _player.Time = (long)SeekSlider.Value;
+    }
+}
