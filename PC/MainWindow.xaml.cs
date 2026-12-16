@@ -36,9 +36,9 @@ public partial class MainWindow : Window
 
     private async void AddFolder_Click(object sender, RoutedEventArgs e)
     {
-        using var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = "Выберите папку медиатеки" };
-        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK && !_folders.Contains(dialog.SelectedPath))
-        { _folders.Add(dialog.SelectedPath); await ScanAsync(); }
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Выберите папку медиатеки", Multiselect = false };
+        if (dialog.ShowDialog(this) == true && !_folders.Contains(dialog.FolderName))
+        { _folders.Add(dialog.FolderName); await ScanAsync(); }
     }
 
     private async void Scan_Click(object sender, RoutedEventArgs e) => await ScanAsync();
