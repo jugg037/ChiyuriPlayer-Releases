@@ -2892,13 +2892,14 @@ jobs:
           sha256sum "$APK" | tee ChiyuriPlayer-$APP_VERSION_NAME.sha256
 
       - name: Upload APK artifact
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: ChiyuriPlayer-${{ env.APP_VERSION_NAME }}
           path: |
             app/build/outputs/apk/release/app-release.apk
             ChiyuriPlayer-${{ env.APP_VERSION_NAME }}.sha256
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 30
 
       - name: Ensure source is still latest main before publishing
