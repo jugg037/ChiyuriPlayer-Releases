@@ -160,8 +160,11 @@ replace_once(
 )
 replace_once(
     ROOT / "VideoGalleryTile.kt",
-    "                if (thumbnail != null) {\n                    Image(thumbnail!!.asImageBitmap(),",
-    "                val currentThumbnail = thumbnail\n                if (currentThumbnail != null) {\n                    Image(currentThumbnail.asImageBitmap(),",
+    """                if (thumbnail != null) {
+                    Image(thumbnail!!.asImageBitmap(),""",
+    """                val currentThumbnail = thumbnail
+                if (currentThumbnail != null) {
+                    Image(currentThumbnail.asImageBitmap(),""",
     "video thumbnail snapshot"
 )
 
