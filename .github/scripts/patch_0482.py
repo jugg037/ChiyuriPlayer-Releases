@@ -58,6 +58,68 @@ replace_once(lyrics, "embedded?.syncedLyrics", "embedded.syncedLyrics", "embedde
 capture = ROOT / "VideoFrameCapture.kt"
 replace_once(capture, "bitmap!!.compress(", "bitmap.compress(", "video frame bitmap")
 
+# Replace remaining force unwraps with stable local snapshots or validated children.
+replace_once(
+    ROOT / "AudioVisualizer.kt",
+    "        appContext = context.applicationContext\\n        player = exoPlayer\\n        val prefs = appContext!!.getSharedPreferences(\\"visualizer_settings\\", Context.MODE_PRIVATE)",
+    "        val app = context.applicationContext\\n        appContext = app\\n        player = exoPlayer\\n        val prefs = app.getSharedPreferences(\\"visualizer_settings\\", Context.MODE_PRIVATE)",
+    "visualizer application context"
+)
+replace_once(
+    ROOT / "TrackDetailsComponents.kt",
+    "        if (bitmap != null) {\\n            Image(\\n                bitmap = bitmap!!.asImageBitmap(),",
+    "        val currentBitmap = bitmap\\n        if (currentBitmap != null) {\\n            Image(\\n                bitmap = currentBitmap.asImageBitmap(),",
+    "artwork bitmap snapshot"
+)
+replace_once(
+    ROOT / "MediaFileInfo.kt",
+    "    androidx.compose.material3.AlertDialog(\\n        onDismissRequest = onDismiss,",
+    "    val currentInfo = info\\n    androidx.compose.material3.AlertDialog(\\n        onDismissRequest = onDismiss,",
+    "file info state snapshot"
+)
+replace_once(
+    ROOT / "MediaFileInfo.kt",
+    "                } else if (info == null) {\\n                    androidx.compose.material3.Text(\\"Нет выбранного файла.\\")\\n                } else {\\n                    val value = info!!",
+    "                } else if (currentInfo == null) {\\n                    androidx.compose.material3.Text(\\"Нет выбранного файла.\\")\\n                } else {\\n                    val value = currentInfo",
+    "file info non-null access"
+)
+replace_once(
+    ROOT / "MainActivity.kt",
+    "                controller = future.get()\\n                setContent {\\n                    ChiyuriTheme {\\n                        PlayerHome(\\n                            player = controller!!,",
+    "                val mediaController = future.get()\\n                controller = mediaController\\n                setContent {\\n                    ChiyuriTheme {\\n                        PlayerHome(\\n                            player = mediaController,",
+    "media controller future result"
+)
+replace_once(
+    ROOT / "MainActivity.kt",
+    "    Column(modifier = modifier.fillMaxWidth()) {\\n        if (selectedPlaylist == null) {",
+    "    val currentPlaylist = selectedPlaylist\\n    Column(modifier = modifier.fillMaxWidth()) {\\n        if (currentPlaylist == null) {",
+    "playlist state snapshot"
+)
+replace_once(
+    ROOT / "MainActivity.kt",
+    "            val activePlaylist = selectedPlaylist!!",
+    "            val activePlaylist = currentPlaylist",
+    "playlist non-null access"
+)
+replace_once(
+    ROOT / "Mp4MetadataWriter.kt",
+    "            val root = parseSingleBox(originalMoov)\\n            require(root.type == \\"moov\\" && root.children != null) { \\"Повреждена структура moov atom.\\" }\\n            require(root.children!!.none { it.type == \\"cmov\\" || it.type == \\"mvex\\" }) {",
+    "            val root = parseSingleBox(originalMoov)\\n            require(root.type == \\"moov\\") { \\"Повреждена структура moov atom.\\" }\\n            val rootChildren = root.children ?: error(\\"Повреждена структура moov atom.\\")\\n            require(rootChildren.none { it.type == \\"cmov\\" || it.type == \\"mvex\\" }) {",
+    "MP4 root children validation"
+)
+replace_once(
+    ROOT / "Mp4MetadataWriter.kt",
+    "    private fun serializeBox(box: Box): ByteArray {\\n        val body = if (box.children != null) {\\n            val output = java.io.ByteArrayOutputStream()\\n            output.write(box.prefix)\\n            box.children!!.forEach { output.write(serializeBox(it)) }",
+    "    private fun serializeBox(box: Box): ByteArray {\\n        val children = box.children\\n        val body = if (children != null) {\\n            val output = java.io.ByteArrayOutputStream()\\n            output.write(box.prefix)\\n            children.forEach { output.write(serializeBox(it)) }",
+    "MP4 child serialization"
+)
+replace_once(
+    ROOT / "VideoGalleryTile.kt",
+    "                if (thumbnail != null) {\\n                    Image(thumbnail!!.asImageBitmap(),",
+    "                val currentThumbnail = thumbnail\\n                if (currentThumbnail != null) {\\n                    Image(currentThumbnail.asImageBitmap(),",
+    "video thumbnail snapshot"
+)
+
 gradle = Path("app/build.gradle.kts")
 g = gradle.read_text(encoding="utf-8")
 if 'versionName = "0.6.9"' in g and 'orElse("453")' in g:
@@ -123,6 +185,9 @@ for root in text_roots:
                 for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                     if line.rstrip(" " + chr(9)) != line:
                         raise SystemExit(f"patch_0482: trailing whitespace remains at {path}:{number}")
+for path in ROOT.glob("*.kt"):
+    if "!!" in path.read_text(encoding="utf-8"):
+        raise SystemExit(f"patch_0482: force unwrap remains in production source: {path}")
 print("patch_0482: whitespace, XML parsing and all patch-script syntax checks passed.")
 
 print("patch_0482: Kotlin compiler warning fixes applied; version 0.6.10/454; font checksum and OFL license verified.")
