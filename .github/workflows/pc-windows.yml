@@ -99,8 +99,49 @@ jobs:
 
           $setup = Join-Path $output "ChiyuriPlayer-Setup-0.1.0-win-x64.exe"
           if (-not (Test-Path $setup)) { throw "Installer EXE was not produced" }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [IO.Compression.ZipFile]::OpenRead($portableZip)
+          try {
+            $names = $archive.Entries | ForEach-Object { $_.FullName.Replace('\\','/') }
+            if ($names -notcontains "ChiyuriPlayer.exe") { throw "Portable ZIP is missing ChiyuriPlayer.exe" }
+            if ($names -notcontains "libvlc/win-x64/libvlc.dll") { throw "Portable ZIP is missing native LibVLC" }
+            if (-not ($names | Where-Object { $_ -like "libvlc/win-x64/plugins/*" })) { throw "Portable ZIP is missing VLC plugins" }
+          }
+          finally { $archive.Dispose() }
+
+          $testInstall = Join-Path $env:RUNNER_TEMP "ChiyuriPlayer-Installer-Smoke"
+          if (Test-Path $testInstall) { Remove-Item $testInstall -Recurse -Force }
+          $installProcess = Start-Process -FilePath $setup -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$testInstall"
+          ) -PassThru -Wait
+          if ($installProcess.ExitCode -ne 0) { throw "Silent installer failed with exit code $($installProcess.ExitCode)" }
+
+          $installedExe = Join-Path $testInstall "ChiyuriPlayer.exe"
+          if (-not (Test-Path $installedExe)) { throw "Installer did not place ChiyuriPlayer.exe" }
+          if (-not (Test-Path (Join-Path $testInstall "libvlc/win-x64/libvlc.dll"))) {
+            throw "Installer did not include native LibVLC"
+          }
+          $installedProcess = Start-Process -FilePath $installedExe -PassThru
+          Start-Sleep -Seconds 5
+          if ($installedProcess.HasExited) { throw "Installed application exited with code $($installedProcess.ExitCode)" }
+          Stop-Process -Id $installedProcess.Id -Force
+          Write-Host "Silent install and installed-app startup smoke tests passed"
+
+          $uninstaller = Join-Path $testInstall "unins000.exe"
+          if (-not (Test-Path $uninstaller)) { throw "Uninstaller was not created" }
+          $uninstallProcess = Start-Process -FilePath $uninstaller -ArgumentList @(
+            "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"
+          ) -PassThru -Wait
+          if ($uninstallProcess.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($uninstallProcess.ExitCode)" }
+          Write-Host "Silent uninstall smoke test passed"
+
           $hashLines = @()
-          foreach ($file in @($setup, $portableZip)) {
+          foreach ($file in @(
+            (Join-Path $publish "ChiyuriPlayer.exe"),
+            $setup,
+            $portableZip
+          )) {
             $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
             $hashLines += "$hash  $([IO.Path]::GetFileName($file))"
           }

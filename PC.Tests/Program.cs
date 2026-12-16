@@ -81,4 +81,25 @@ finally
     await settingsStore.SaveAsync(previousSettings);
 }
 
+var equalizerStore = new EqualizerSettingsStore();
+var previousEqualizer = await equalizerStore.LoadAsync();
+var testEqualizer = new EqualizerSettings(true, 4.5f, new[] { -3f, 0f, 8.5f });
+try
+{
+    await equalizerStore.SaveAsync(testEqualizer);
+    var restored = await equalizerStore.LoadAsync();
+    Check(restored.Enabled && Math.Abs(restored.Preamp - 4.5f) < 0.001f,
+        "persists equalizer enabled state and preamp");
+    Check(restored.Bands.SequenceEqual(testEqualizer.Bands),
+        "persists equalizer band values");
+    await equalizerStore.SaveAsync(new EqualizerSettings(true, 99f, new[] { -99f, 0f, 99f }));
+    var clamped = await equalizerStore.LoadAsync();
+    Check(clamped.Preamp == 20f && clamped.Bands.SequenceEqual(new[] { -20f, 0f, 20f }),
+        "clamps equalizer values to supported safe range");
+}
+finally
+{
+    await equalizerStore.SaveAsync(previousEqualizer);
+}
+
 Console.WriteLine("All ChiyuriPlayer PC service checks passed.");

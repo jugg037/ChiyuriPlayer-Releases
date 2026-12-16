@@ -3,6 +3,8 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using LibVLCSharp.Shared;
 using ChiyuriPlayer.PC.Services;
 
@@ -13,11 +15,13 @@ public partial class MainWindow : Window
     private enum RepeatMode { Off, All, One }
 
     private readonly LibVLC _libVlc = new("--no-video-title-show");
+    private readonly Equalizer _equalizer = new();
     private readonly MediaPlayer _player;
     private readonly MediaLibrary _library = new();
     private readonly MetadataService _metadata = new();
     private readonly PlaylistStore _playlistStore = new();
     private readonly PlayerSettingsStore _settingsStore = new();
+    private readonly EqualizerSettingsStore _equalizerSettingsStore = new();
     private readonly ObservableCollection<MediaEntry> _items = new();
     private readonly List<string> _folders = new();
     private readonly Random _random = new();
@@ -31,6 +35,9 @@ public partial class MainWindow : Window
     private RepeatMode _repeatMode;
     private bool _shuffle;
     private bool _seekUpdateInProgress;
+    private readonly DispatcherTimer _fullscreenHideTimer = new();
+    private static readonly HashSet<string> NetworkSchemes = new(StringComparer.OrdinalIgnoreCase)
+        { "http", "https", "rtsp", "rtmp", "udp", "tcp", "mms", "smb", "ftp" };
 
     public MainWindow()
     {
@@ -41,6 +48,8 @@ public partial class MainWindow : Window
         _player.Volume = 80;
         VolumeSlider.Value = 80;
         VolumeText.Text = "80%";
+        _fullscreenHideTimer.Interval = TimeSpan.FromSeconds(3);
+        _fullscreenHideTimer.Tick += (_, _) => HideFullscreenControls();
 
         _player.LengthChanged += (_, e) => Dispatcher.BeginInvoke(new Action(() =>
         {
@@ -67,9 +76,13 @@ public partial class MainWindow : Window
         {
             _scanCancellation?.Cancel();
             _scanCancellation?.Dispose();
+            _fullscreenHideTimer.Stop();
+            Mouse.OverrideCursor = null;
             await SaveStateAsync();
             _player.Stop();
             _currentMedia?.Dispose();
+            _player.UnsetEqualizer();
+            _equalizer.Dispose();
             _player.Dispose();
             _libVlc.Dispose();
         };
@@ -86,6 +99,12 @@ public partial class MainWindow : Window
             _shuffle = settings.Shuffle;
             _repeatMode = Enum.IsDefined(typeof(RepeatMode), settings.RepeatMode)
                 ? (RepeatMode)settings.RepeatMode : RepeatMode.Off;
+            var equalizer = await _equalizerSettingsStore.LoadAsync();
+            _equalizer.SetPreamp(equalizer.Preamp);
+            for (var i = 0; i < Math.Min((int)_equalizer.BandCount, equalizer.Bands.Length); i++)
+                _equalizer.SetAmp(equalizer.Bands[i], (uint)i);
+            if (equalizer.Enabled) _player.SetEqualizer(_equalizer);
+            else _player.UnsetEqualizer();
             UpdateTransportModeLabels();
             if (_folders.Count > 0) await ScanAsync();
             await RefreshPlaylistsAsync();
@@ -138,6 +157,28 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void AddNetworkShare_Click(object sender, RoutedEventArgs e)
+    {
+        var prompt = new InputPromptWindow("Сетевая папка SMB / UNC",
+            "Путь к общей папке Windows (\\\\server\\share):", "\\\\server\\share") { Owner = this };
+        if (prompt.ShowDialog() != true) return;
+        var path = prompt.Value.Trim();
+        if (!path.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            MessageBox.Show(this, "Для общей папки укажите UNC-путь вида \\\\server\\share.",
+                "Неверный сетевой путь", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (!Directory.Exists(path))
+        {
+            StatusText.Text = "Общая папка недоступна. Проверьте сеть и права Windows.";
+            return;
+        }
+        if (!_folders.Contains(path, StringComparer.OrdinalIgnoreCase)) _folders.Add(path);
+        await ScanAsync();
+        await SaveStateAsync();
+    }
+
     private async void Scan_Click(object sender, RoutedEventArgs e) => await ScanAsync();
 
     private async Task ScanAsync()
@@ -160,14 +201,20 @@ public partial class MainWindow : Window
         catch (Exception ex) { StatusText.Text = "Ошибка сканирования: " + ex.Message; }
     }
 
-    private void OpenFile_Click(object sender, RoutedEventArgs e)
+    private async void OpenFile_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Filter = "Медиафайлы|*.mp3;*.flac;*.wav;*.m4a;*.aac;*.ogg;*.opus;*.wma;*.mp4;*.mkv;*.avi;*.mov;*.webm|Все файлы|*.*",
+            Filter = "Медиа и плейлисты|*.mp3;*.flac;*.wav;*.m4a;*.aac;*.ogg;*.opus;*.wma;*.mp4;*.mkv;*.avi;*.mov;*.webm;*.m3u;*.m3u8;*.pls|Плейлисты|*.m3u;*.m3u8;*.pls|Все файлы|*.*",
             Multiselect = false
         };
         if (dialog.ShowDialog(this) != true) return;
+        var extension = Path.GetExtension(dialog.FileName);
+        if (new[] { ".m3u", ".m3u8", ".pls" }.Contains(extension, StringComparer.OrdinalIgnoreCase))
+        {
+            await LoadExternalPlaylistAsync(dialog.FileName);
+            return;
+        }
         var entry = CreateEntry(dialog.FileName);
         if (entry is not null)
         {
@@ -179,6 +226,14 @@ public partial class MainWindow : Window
 
     private static MediaEntry? CreateEntry(string path)
     {
+        if (Uri.TryCreate(path, UriKind.Absolute, out var networkUri) &&
+            NetworkSchemes.Contains(networkUri.Scheme) && string.IsNullOrEmpty(networkUri.UserInfo))
+        {
+            var name = Path.GetFileName(networkUri.AbsolutePath.TrimEnd('/'));
+            if (string.IsNullOrWhiteSpace(name)) name = networkUri.Host;
+            return new MediaEntry(name, networkUri.AbsoluteUri, "Сеть", 0);
+        }
+
         try
         {
             var info = new FileInfo(path);
@@ -193,6 +248,77 @@ public partial class MainWindow : Window
         }
         catch (IOException) { return null; }
         catch (UnauthorizedAccessException) { return null; }
+    }
+
+    private async Task LoadExternalPlaylistAsync(string playlistPath)
+    {
+        try
+        {
+            var extension = Path.GetExtension(playlistPath);
+            var baseDirectory = Path.GetDirectoryName(Path.GetFullPath(playlistPath)) ?? Environment.CurrentDirectory;
+            var entries = await Task.Run(() =>
+            {
+                var rawEntries = new List<(int Order, string Value)>();
+                var lines = File.ReadAllLines(playlistPath);
+                if (extension.Equals(".pls", StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (var line in lines)
+                    {
+                        var trimmed = line.Trim();
+                        if (!trimmed.StartsWith("File", StringComparison.OrdinalIgnoreCase)) continue;
+                        var equals = trimmed.IndexOf('=');
+                        if (equals <= 4) continue;
+                        var orderText = trimmed.Substring(4, equals - 4);
+                        if (int.TryParse(orderText, out var order))
+                            rawEntries.Add((order, trimmed[(equals + 1)..].Trim()));
+                    }
+                    rawEntries = rawEntries.OrderBy(x => x.Order).ToList();
+                }
+                else
+                {
+                    var order = 0;
+                    foreach (var line in lines)
+                    {
+                        var trimmed = line.Trim();
+                        if (trimmed.Length == 0 || trimmed.StartsWith('#')) continue;
+                        rawEntries.Add((order++, trimmed));
+                    }
+                }
+
+                var result = new List<MediaEntry>();
+                foreach (var item in rawEntries)
+                {
+                    var value = item.Value.Trim().Trim('"');
+                    if (value.Length == 0) continue;
+                    string candidate;
+                    if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && NetworkSchemes.Contains(uri.Scheme))
+                        candidate = uri.AbsoluteUri;
+                    else
+                    {
+                        candidate = Path.IsPathRooted(value)
+                            ? Path.GetFullPath(value)
+                            : Path.GetFullPath(Path.Combine(baseDirectory, value));
+                    }
+                    var entry = CreateEntry(candidate);
+                    if (entry is not null) result.Add(entry);
+                }
+
+                return result
+                    .GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
+                    .Select(x => x.First()).ToArray();
+            });
+
+            _items.Clear();
+            foreach (var item in entries) _items.Add(item);
+            _current = -1;
+            if (_items.Count > 0) PlayIndex(0);
+            StatusText.Text = "Импортирован плейлист. Дорожек: " + _items.Count;
+            if (_items.Count == 0) StatusText.Text += " (подходящие файлы не найдены)";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Не удалось импортировать плейлист: " + ex.Message;
+        }
     }
 
     private void LibraryList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -263,7 +389,8 @@ public partial class MainWindow : Window
     {
         if (_items.Count == 0) return;
         int next;
-        if (_shuffle && _items.Count > 1)
+        if (_current < 0) next = 0;
+        else if (_shuffle && _items.Count > 1)
         {
             do { next = _random.Next(_items.Count); } while (next == _current);
         }
@@ -298,7 +425,7 @@ public partial class MainWindow : Window
             PlayPath(_currentPath);
             return;
         }
-        if (_items.Count == 0) return;
+        if (_items.Count == 0 || _current < 0) { StatusText.Text = "Сетевой поток завершён."; return; }
         if (_shuffle || _current < _items.Count - 1 || _repeatMode == RepeatMode.All)
             PlayRelative(1);
         else
@@ -396,16 +523,17 @@ public partial class MainWindow : Window
             "https://example.com/media/stream.m3u8") { Owner = this };
         if (prompt.ShowDialog() != true) return;
         var address = prompt.Value.Trim();
-        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) ||
-            !new[] { "http", "https", "rtsp", "rtmp", "udp", "tcp", "mms", "smb", "ftp" }
-                .Contains(uri.Scheme, StringComparer.OrdinalIgnoreCase))
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) || !NetworkSchemes.Contains(uri.Scheme) || !string.IsNullOrEmpty(uri.UserInfo))
         {
             MessageBox.Show(this, "Поддерживаются URL со схемами HTTP(S), RTSP, RTMP, UDP, TCP, MMS, SMB и FTP.",
                 "Неверный адрес", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        _current = -1;
-        PlayPath(uri.AbsoluteUri);
+        var entry = CreateEntry(uri.AbsoluteUri);
+        if (entry is null) { StatusText.Text = "Не удалось добавить сетевой источник."; return; }
+        var existing = _items.ToList().FindIndex(x => StringComparer.OrdinalIgnoreCase.Equals(x.Path, entry.Path));
+        if (existing < 0) _items.Add(entry);
+        PlayIndex(existing >= 0 ? existing : _items.Count - 1);
     }
 
     private void Subtitles_Click(object sender, RoutedEventArgs e)
@@ -484,7 +612,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var window = new AudioEqualizerWindow(_player) { Owner = this };
+            var window = new AudioEqualizerWindow(_player, _equalizer) { Owner = this };
             window.ShowDialog();
         }
         catch (Exception ex)
@@ -507,9 +635,14 @@ public partial class MainWindow : Window
             SidebarBorder.Visibility = Visibility.Collapsed;
             MainLayout.ColumnDefinitions[0].Width = new GridLength(0);
             _isFullscreen = true;
+            ShowFullscreenControls();
         }
         else
         {
+            _fullscreenHideTimer.Stop();
+            FullscreenControls.BeginAnimation(UIElement.OpacityProperty, null);
+            FullscreenControls.Visibility = Visibility.Collapsed;
+            Mouse.OverrideCursor = null;
             WindowStyle = WindowStyle.SingleBorderWindow;
             WindowState = WindowState.Normal;
             HeaderBar.Visibility = Visibility.Visible;
@@ -518,6 +651,50 @@ public partial class MainWindow : Window
             MainLayout.ColumnDefinitions[0].Width = new GridLength(330);
             _isFullscreen = false;
         }
+    }
+
+    private void VideoStage_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_isFullscreen) ShowFullscreenControls();
+    }
+
+    private void ShowFullscreenControls()
+    {
+        if (!_isFullscreen) return;
+        Mouse.OverrideCursor = null;
+        _fullscreenHideTimer.Stop();
+        FullscreenControls.BeginAnimation(UIElement.OpacityProperty, null);
+        FullscreenControls.Visibility = Visibility.Visible;
+        FullscreenControls.Opacity = 1;
+        FullscreenTrackText.Text = NowPlayingText.Text;
+        _fullscreenHideTimer.Start();
+    }
+
+    private void HideFullscreenControls()
+    {
+        _fullscreenHideTimer.Stop();
+        if (!_isFullscreen) return;
+        var animation = new DoubleAnimation(0, TimeSpan.FromMilliseconds(450));
+        animation.Completed += (_, _) =>
+        {
+            if (_isFullscreen) FullscreenControls.Visibility = Visibility.Collapsed;
+        };
+        FullscreenControls.BeginAnimation(UIElement.OpacityProperty, animation);
+        Mouse.OverrideCursor = Cursors.None;
+    }
+
+    private void FullscreenExit_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
+
+    private void FullscreenPlayPause_Click(object sender, RoutedEventArgs e)
+    {
+        PlayPause_Click(sender, e);
+        ShowFullscreenControls();
+    }
+
+    private void FullscreenSubtitles_Click(object sender, RoutedEventArgs e)
+    {
+        Subtitles_Click(sender, e);
+        ShowFullscreenControls();
     }
 
     private void MainWindow_KeyDown(object sender, KeyEventArgs e)

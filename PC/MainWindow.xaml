@@ -15,8 +15,9 @@
         </StackPanel>
         <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
           <Button Content="Папка +" Click="AddFolder_Click"/>
+          <Button Content="SMB / UNC" Click="AddNetworkShare_Click"/>
           <Button Content="Сканировать" Click="Scan_Click"/>
-          <Button Content="Открыть файл" Click="OpenFile_Click"/>
+          <Button Content="Открыть файл / список" Click="OpenFile_Click"/>
           <Button Content="Сеть / URL" Click="OpenNetwork_Click"/>
           <Button Content="Метаданные" Click="EditMetadata_Click"/>
           <Button Content="Текст" Click="ShowLyrics_Click"/>
@@ -56,10 +57,24 @@
           </ListBox>
         </Grid>
       </Border>
-      <Grid Grid.Column="1">
+      <Grid x:Name="VideoStage" Grid.Column="1" MouseMove="VideoStage_MouseMove">
         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="34"/></Grid.RowDefinitions>
         <Border Background="#080608" CornerRadius="8" ClipToBounds="True">
-          <vlc:VideoView x:Name="VideoSurface"/>
+          <Grid>
+            <vlc:VideoView x:Name="VideoSurface"/>
+            <Border x:Name="FullscreenControls" VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
+                    Background="#DD10090C" Padding="12" Visibility="Collapsed" Opacity="0">
+              <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                  <Button Content="▶ / ❚❚" Click="FullscreenPlayPause_Click"/>
+                  <Button Content="Субтитры" Click="FullscreenSubtitles_Click"/>
+                  <TextBlock x:Name="FullscreenTrackText" Text="ChiyuriPlayer" VerticalAlignment="Center"
+                             Margin="12,0,0,0" Foreground="#F5EDEF"/>
+                </StackPanel>
+                <Button Content="Выйти из полного экрана  ✕" DockPanel.Dock="Right" Click="FullscreenExit_Click"/>
+              </DockPanel>
+            </Border>
+          </Grid>
         </Border>
         <TextBlock x:Name="StatusText" Grid.Row="1" Text="Добавьте папку с музыкой или откройте файл"
                    VerticalAlignment="Center" Foreground="{StaticResource TextMuted}" Margin="6,0"/>

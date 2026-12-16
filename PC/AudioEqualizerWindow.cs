@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using LibVLCSharp.Shared;
+using ChiyuriPlayer.PC.Services;
 using VlcMediaPlayer = LibVLCSharp.Shared.MediaPlayer;
 
 namespace ChiyuriPlayer.PC;
@@ -10,16 +11,17 @@ public sealed class AudioEqualizerWindow : Window
 {
     private readonly VlcMediaPlayer _player;
     private readonly Equalizer _equalizer;
+    private readonly EqualizerSettingsStore _settingsStore = new();
     private readonly StackPanel _bands = new();
     private readonly ComboBox _presets = new();
     private readonly Slider _preamp = new() { Minimum = -20, Maximum = 20, Value = 0, Width = 220 };
     private readonly CheckBox _enabled = new() { Content = "Эквалайзер включён", IsChecked = true, Foreground = Brushes.White };
     private bool _loading;
 
-    public AudioEqualizerWindow(VlcMediaPlayer player)
+    public AudioEqualizerWindow(VlcMediaPlayer player, Equalizer equalizer)
     {
         _player = player ?? throw new ArgumentNullException(nameof(player));
-        _equalizer = new Equalizer();
+        _equalizer = equalizer ?? throw new ArgumentNullException(nameof(equalizer));
 
         Title = "ChiyuriPlayer - Эквалайзер";
         Width = 820;
@@ -67,9 +69,49 @@ public sealed class AudioEqualizerWindow : Window
         _enabled.Unchecked += (_, _) => _player.UnsetEqualizer();
         BuildPresets();
         BuildBands();
-        Apply();
+        Loaded += async (_, _) => await RestoreSettingsAsync();
+        Closed += async (_, _) => await SaveSettingsAsync();
+    }
 
-        Closed += (_, _) => _equalizer.Dispose();
+    private async Task RestoreSettingsAsync()
+    {
+        try
+        {
+            var settings = await _settingsStore.LoadAsync();
+            _loading = true;
+            _equalizer.SetPreamp(settings.Preamp);
+            _preamp.Value = settings.Preamp;
+            var count = Math.Min((int)_equalizer.BandCount, settings.Bands.Length);
+            for (var i = 0; i < count; i++)
+                _equalizer.SetAmp(settings.Bands[i], (uint)i);
+            _enabled.IsChecked = settings.Enabled;
+            BuildBands();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine("Equalizer settings restore failed: " + ex);
+        }
+        finally
+        {
+            _loading = false;
+        }
+        Apply();
+    }
+
+    private async Task SaveSettingsAsync()
+    {
+        try
+        {
+            var bands = new float[_equalizer.BandCount];
+            for (uint i = 0; i < _equalizer.BandCount; i++)
+                bands[i] = _equalizer.Amp(i);
+            await _settingsStore.SaveAsync(new EqualizerSettings(
+                _enabled.IsChecked == true, _equalizer.Preamp, bands));
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine("Equalizer settings save failed: " + ex);
+        }
     }
 
     private void BuildPresets()

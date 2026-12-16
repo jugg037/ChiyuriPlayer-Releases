@@ -9,5 +9,6 @@
     <Compile Include="../PC/Services/MediaLibrary.cs" Link="MediaLibrary.cs" />
     <Compile Include="../PC/Services/PlaylistStore.cs" Link="PlaylistStore.cs" />
     <Compile Include="../PC/Services/PlayerSettingsStore.cs" Link="PlayerSettingsStore.cs" />
+    <Compile Include="../PC/Services/EqualizerSettingsStore.cs" Link="EqualizerSettingsStore.cs" />
   </ItemGroup>
 </Project>
