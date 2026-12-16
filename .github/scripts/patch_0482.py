@@ -108,7 +108,10 @@ for path in dict.fromkeys(text_files):
         path.write_text(normalized, encoding="utf-8")
 for path in Path("app/src").rglob("*.xml"):
     import xml.etree.ElementTree as ET
-    ET.parse(path)
+    try:
+        ET.parse(path)
+    except ET.ParseError as error:
+        raise SystemExit(f"patch_0482: malformed Android XML at {path}: {error}")
 for path in Path(".github/scripts").glob("patch_*.py"):
     compile(path.read_text(encoding="utf-8"), str(path), "exec")
 for root in text_roots:
