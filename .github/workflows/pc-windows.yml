@@ -5,6 +5,7 @@ on:
     branches: [ "PC" ]
     paths:
       - "PC/**"
+      - "PC.Tests/**"
       - ".github/workflows/pc-windows.yml"
   workflow_dispatch:
 
@@ -25,29 +26,34 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Restore
-        run: dotnet restore PC/ChiyuriPlayer.PC.csproj
+        run: |
+          dotnet restore PC/ChiyuriPlayer.PC.csproj
+          dotnet restore PC.Tests/PC.Tests.csproj
+      - name: Media library tests
+        run: dotnet run --project PC.Tests/PC.Tests.csproj -c Release
       - name: Build
         run: dotnet build PC/ChiyuriPlayer.PC.csproj -c Release --no-restore
-      - name: Publish portable EXE
-        run: dotnet publish PC/ChiyuriPlayer.PC.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o PC/artifacts/win-x64
-      - name: Verify executable and diagnose startup
+      - name: Publish portable application folder
+        run: dotnet publish PC/ChiyuriPlayer.PC.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:IncludeNativeLibrariesForSelfExtract=false -o PC/artifacts/win-x64
+      - name: Verify native runtime and application startup
         shell: pwsh
         run: |
-          $exe = Get-Item PC/artifacts/win-x64/ChiyuriPlayer.exe
+          $publish = (Resolve-Path PC/artifacts/win-x64).Path
+          $exe = Get-Item (Join-Path $publish "ChiyuriPlayer.exe")
           if (-not $exe) { throw "ChiyuriPlayer.exe was not produced" }
-          if ($exe.Length -lt 1000000) { throw "Published executable is unexpectedly small" }
-          Write-Host "Published executable size: $($exe.Length) bytes"
-          Write-Host "Published native payload:"
-          Get-ChildItem PC/artifacts/win-x64 -Recurse -File |
-            Where-Object { $_.Name -match '^(libvlc|libvlccore)\.dll$|plugins\\' } |
-            Select-Object -First 80 -ExpandProperty FullName
-          $nativeLib = Get-ChildItem PC/artifacts/win-x64 -Recurse -File -Filter libvlc.dll |
-            Select-Object -First 1
-          if (-not $nativeLib) { throw "libvlc.dll is missing from the published output" }
-          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  ChiyuriPlayer.exe" | Out-File PC/artifacts/win-x64/ChiyuriPlayer.exe.sha256 -Encoding ascii
+          $nativeDir = Join-Path $publish "libvlc\win-x64"
+          $libvlc = Join-Path $nativeDir "libvlc.dll"
+          $core = Join-Path $nativeDir "libvlccore.dll"
+          $plugins = Join-Path $nativeDir "plugins"
+          if (-not (Test-Path $libvlc)) { throw "Missing native VLC library: $libvlc" }
+          if (-not (Test-Path $core)) { throw "Missing native VLC core: $core" }
+          if (-not (Test-Path $plugins)) { throw "Missing VLC plugins directory: $plugins" }
+          $pluginCount = (Get-ChildItem $plugins -Recurse -File -ErrorAction Stop).Count
+          if ($pluginCount -lt 50) { throw "VLC plugin payload is incomplete: only $pluginCount files" }
+          Write-Host "Native VLC payload verified: $pluginCount plugin files"
+          Write-Host "App executable size: $($exe.Length) bytes"
 
-          $startupLog = Join-Path $env:LOCALAPPDATA "ChiyuriPlayer/Logs/startup.log"
+          $startupLog = Join-Path $env:LOCALAPPDATA "ChiyuriPlayer\Logs\startup.log"
           if (Test-Path $startupLog) { Remove-Item $startupLog -Force }
           $process = Start-Process -FilePath $exe.FullName -PassThru
           Start-Sleep -Seconds 7
@@ -57,7 +63,7 @@ jobs:
             Write-Host $diagnostic
             if ($diagnostic -match 'FATAL_STARTUP') {
               if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
-              throw "Application reported a fatal startup exception. See log above."
+              throw "Application reported a fatal startup exception."
             }
           }
           if ($process.HasExited) {
@@ -67,14 +73,48 @@ jobs:
             throw "Application exited during startup with code $($process.ExitCode)"
           }
           Stop-Process -Id $process.Id -Force
-          Write-Host "EXE startup smoke test passed; SHA-256: $hash"
+          Write-Host "Application startup smoke test passed"
+
+      - name: Build portable ZIP and installer
+        shell: pwsh
+        run: |
+          $publish = (Resolve-Path PC/artifacts/win-x64).Path
+          $portableZip = Join-Path (Resolve-Path PC/artifacts).Path "ChiyuriPlayer-Portable-0.1.0-win-x64.zip"
+          Compress-Archive -Path (Join-Path $publish "*") -DestinationPath $portableZip -CompressionLevel Optimal
+
+          $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) {
+            $candidate = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+            if (-not (Test-Path $candidate)) {
+              choco install innosetup --yes --no-progress
+              $candidate = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+            }
+            if (-not (Test-Path $candidate)) { throw "Inno Setup compiler was not found" }
+            $iscc = $candidate
+          }
+
+          $output = (Resolve-Path PC/artifacts).Path
+          & $iscc "/DMyAppVersion=0.1.0" "/DSourceDir=$publish" "/DOutputDir=$output" "PC/installer/ChiyuriPlayer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+
+          $setup = Join-Path $output "ChiyuriPlayer-Setup-0.1.0-win-x64.exe"
+          if (-not (Test-Path $setup)) { throw "Installer EXE was not produced" }
+          $hashLines = @()
+          foreach ($file in @($setup, $portableZip)) {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            $hashLines += "$hash  $([IO.Path]::GetFileName($file))"
+          }
+          $hashLines | Out-File (Join-Path $output "SHA256SUMS.txt") -Encoding ascii
+          Write-Host ($hashLines -join "`n")
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ChiyuriPlayer-PC-Windows-x64-diagnostic
+          name: ChiyuriPlayer-PC-Windows-x64
           path: |
-            PC/artifacts/win-x64/ChiyuriPlayer.exe
-            PC/artifacts/win-x64/ChiyuriPlayer.exe.sha256
-            ${{ runner.temp }}/**/startup.log
+            PC/artifacts/win-x64/**
+            PC/artifacts/ChiyuriPlayer-Portable-0.1.0-win-x64.zip
+            PC/artifacts/ChiyuriPlayer-Setup-0.1.0-win-x64.exe
+            PC/artifacts/SHA256SUMS.txt
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 30
