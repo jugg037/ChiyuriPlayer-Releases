@@ -51,7 +51,7 @@ replace_once(
     r'''    const val CURRENT_VERSION = BuildConfig.VERSION_NAME
     const val CURRENT_VERSION_CODE = BuildConfig.VERSION_CODE
 
-    fun autoEnabled(context: Context)r''',
+    fun autoEnabled(context: Context)''',
     r'''    const val CURRENT_VERSION = BuildConfig.VERSION_NAME
     const val CURRENT_VERSION_CODE = BuildConfig.VERSION_CODE
 
@@ -63,7 +63,7 @@ replace_once(
             ?.groupValues?.getOrNull(1)?.toIntOrNull()
     }
 
-    fun autoEnabled(context: Context)r''',
+    fun autoEnabled(context: Context)''',
     "release versionCode parser"
 )
 replace_once(
@@ -72,8 +72,8 @@ replace_once(
                 .find(json.optString("body"))
                 ?.groupValues
                 ?.getOrNull(1)
-                ?.toIntOrNull()r''',
-    r'''            val declaredVersionCode = parseReleaseVersionCode(json.optString("body"))r''',
+                ?.toIntOrNull()''',
+    r'''            val declaredVersionCode = parseReleaseVersionCode(json.optString("body"))''',
     "use release versionCode parser"
 )
 replace_once(updates, "apk!!.getString(", "apk.getString(", "APK asset non-null access")
