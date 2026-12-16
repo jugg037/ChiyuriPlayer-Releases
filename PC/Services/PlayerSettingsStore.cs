@@ -21,8 +21,14 @@ public sealed class PlayerSettingsStore
         try
         {
             await using var stream = File.OpenRead(path);
-            return await JsonSerializer.DeserializeAsync<PlayerSettings>(stream, Options, token)
-                ?? PlayerSettings.Default;
+            var loaded = await JsonSerializer.DeserializeAsync<PlayerSettings>(stream, Options, token);
+            if (loaded is null) return PlayerSettings.Default;
+            return loaded with
+            {
+                Folders = loaded.Folders ?? Array.Empty<string>(),
+                Volume = Math.Clamp(loaded.Volume, 0, 200),
+                RepeatMode = loaded.RepeatMode is >= 0 and <= 2 ? loaded.RepeatMode : 0
+            };
         }
         catch (JsonException) { return PlayerSettings.Default; }
         catch (IOException) { return PlayerSettings.Default; }

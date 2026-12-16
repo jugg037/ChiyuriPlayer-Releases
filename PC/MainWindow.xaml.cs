@@ -410,7 +410,7 @@ public partial class MainWindow : Window
 
     private void Subtitles_Click(object sender, RoutedEventArgs e)
     {
-        if (_player.Media is null)
+        if (_currentMedia is null)
         {
             StatusText.Text = "Сначала запустите видео.";
             return;

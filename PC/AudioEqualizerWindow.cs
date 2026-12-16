@@ -2,12 +2,13 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using LibVLCSharp.Shared;
+using VlcMediaPlayer = LibVLCSharp.Shared.MediaPlayer;
 
 namespace ChiyuriPlayer.PC;
 
 public sealed class AudioEqualizerWindow : Window
 {
-    private readonly MediaPlayer _player;
+    private readonly VlcMediaPlayer _player;
     private readonly Equalizer _equalizer;
     private readonly StackPanel _bands = new();
     private readonly ComboBox _presets = new();
@@ -15,7 +16,7 @@ public sealed class AudioEqualizerWindow : Window
     private readonly CheckBox _enabled = new() { Content = "Эквалайзер включён", IsChecked = true, Foreground = Brushes.White };
     private bool _loading;
 
-    public AudioEqualizerWindow(MediaPlayer player)
+    public AudioEqualizerWindow(VlcMediaPlayer player)
     {
         _player = player ?? throw new ArgumentNullException(nameof(player));
         _equalizer = new Equalizer();
@@ -120,6 +121,7 @@ public sealed class AudioEqualizerWindow : Window
                 _presets.SelectedIndex = 0;
                 Apply();
             };
+            valueText.Text = slider.Value.ToString("+0.0;-0.0;0.0") + " dB";
             panel.Children.Add(valueText);
             panel.Children.Add(slider);
             panel.Children.Add(new TextBlock
