@@ -7,5 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../PC/Services/MediaLibrary.cs" Link="MediaLibrary.cs" />
+    <Compile Include="../PC/Services/PlaylistStore.cs" Link="PlaylistStore.cs" />
+    <Compile Include="../PC/Services/PlayerSettingsStore.cs" Link="PlayerSettingsStore.cs" />
   </ItemGroup>
 </Project>

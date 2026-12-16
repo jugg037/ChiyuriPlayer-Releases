@@ -39,11 +39,46 @@ try
     {
         cancelled = true;
     }
-
     Check(cancelled, "honours cancellation before scanning");
-    Console.WriteLine("All media-library checks passed.");
 }
 finally
 {
     try { Directory.Delete(root, true); } catch { }
 }
+
+var playlistStore = new PlaylistStore();
+var playlistName = "CI-" + Guid.NewGuid().ToString("N");
+var playlistTracks = new[] { "C:/Media/one.mp3", "D:/Movies/two.mkv" };
+try
+{
+    await playlistStore.SaveAsync(new PlaylistData(playlistName, playlistTracks));
+    var all = await playlistStore.LoadAllAsync();
+    var saved = all.FirstOrDefault(x => x.Name == playlistName);
+    Check(saved is not null, "saves and reloads a named playlist");
+    Check(saved!.Tracks.SequenceEqual(playlistTracks), "preserves playlist track order and paths");
+}
+finally
+{
+    await playlistStore.DeleteAsync(playlistName);
+}
+Check(!(await playlistStore.LoadAllAsync()).Any(x => x.Name == playlistName),
+    "deletes a playlist without touching media files");
+
+var settingsStore = new PlayerSettingsStore();
+var previousSettings = await settingsStore.LoadAsync();
+var testSettings = new PlayerSettings(new[] { root }, 137, true, 2);
+try
+{
+    await settingsStore.SaveAsync(testSettings);
+    var restored = await settingsStore.LoadAsync();
+    Check(restored.Volume == 137 && restored.Shuffle && restored.RepeatMode == 2,
+        "persists volume, shuffle and repeat settings");
+    Check(restored.Folders.SequenceEqual(testSettings.Folders),
+        "persists media library folders");
+}
+finally
+{
+    await settingsStore.SaveAsync(previousSettings);
+}
+
+Console.WriteLine("All ChiyuriPlayer PC service checks passed.");

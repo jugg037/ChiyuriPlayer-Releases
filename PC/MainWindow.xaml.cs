@@ -1,22 +1,36 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using LibVLCSharp.Shared;
-using Microsoft.Win32;
 using ChiyuriPlayer.PC.Services;
 
 namespace ChiyuriPlayer.PC;
 
 public partial class MainWindow : Window
 {
+    private enum RepeatMode { Off, All, One }
+
     private readonly LibVLC _libVlc = new("--no-video-title-show");
     private readonly MediaPlayer _player;
     private readonly MediaLibrary _library = new();
     private readonly MetadataService _metadata = new();
-    private bool _suppressSelection;
+    private readonly PlaylistStore _playlistStore = new();
+    private readonly PlayerSettingsStore _settingsStore = new();
     private readonly ObservableCollection<MediaEntry> _items = new();
     private readonly List<string> _folders = new();
+    private readonly Random _random = new();
+
+    private Media? _currentMedia;
+    private CancellationTokenSource? _scanCancellation;
+    private string? _currentPath;
     private int _current = -1;
+    private bool _suppressSelection;
+    private bool _isFullscreen;
+    private RepeatMode _repeatMode;
+    private bool _shuffle;
+    private bool _seekUpdateInProgress;
 
     public MainWindow()
     {
@@ -25,78 +39,373 @@ public partial class MainWindow : Window
         VideoSurface.MediaPlayer = _player;
         LibraryList.ItemsSource = _items;
         _player.Volume = 80;
-        _player.LengthChanged += (_, e) => Dispatcher.Invoke(() => SeekSlider.Maximum = Math.Max(1, e.Length));
-        _player.TimeChanged += (_, e) => Dispatcher.Invoke(() =>
+        VolumeSlider.Value = 80;
+        VolumeText.Text = "80%";
+
+        _player.LengthChanged += (_, e) => Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (_player.IsSeekable) SeekSlider.Value = e.Time;
-        });
-        _player.EndReached += (_, _) => Dispatcher.BeginInvoke(Next);
-        Closed += (_, _) => { _player.Dispose(); _libVlc.Dispose(); };
+            SeekSlider.Maximum = Math.Max(1, e.Length);
+            DurationText.Text = FormatTime(e.Length);
+        }));
+        _player.TimeChanged += (_, e) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (_player.IsSeekable && !SeekSlider.IsMouseOver)
+            {
+                _seekUpdateInProgress = true;
+                SeekSlider.Value = Math.Clamp(e.Time, 0, Math.Max(1, SeekSlider.Maximum));
+                _seekUpdateInProgress = false;
+            }
+            PositionText.Text = FormatTime(e.Time);
+        }));
+        _player.EndReached += (_, _) => Dispatcher.BeginInvoke(new Action(HandleEndReached));
+        _player.Playing += (_, _) => Dispatcher.BeginInvoke(new Action(() => PlayPauseButton.Content = "❚❚"));
+        _player.Paused += (_, _) => Dispatcher.BeginInvoke(new Action(() => PlayPauseButton.Content = "▶"));
+        _player.Stopped += (_, _) => Dispatcher.BeginInvoke(new Action(() => PlayPauseButton.Content = "▶"));
+
+        Loaded += async (_, _) => await LoadStateAsync();
+        Closed += async (_, _) =>
+        {
+            _scanCancellation?.Cancel();
+            _scanCancellation?.Dispose();
+            await SaveStateAsync();
+            _player.Stop();
+            _currentMedia?.Dispose();
+            _player.Dispose();
+            _libVlc.Dispose();
+        };
+    }
+
+    private async Task LoadStateAsync()
+    {
+        try
+        {
+            var settings = await _settingsStore.LoadAsync();
+            _folders.Clear();
+            _folders.AddRange(settings.Folders.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase));
+            VolumeSlider.Value = Math.Clamp(settings.Volume, 0, 200);
+            _shuffle = settings.Shuffle;
+            _repeatMode = Enum.IsDefined(typeof(RepeatMode), settings.RepeatMode)
+                ? (RepeatMode)settings.RepeatMode : RepeatMode.Off;
+            UpdateTransportModeLabels();
+            if (_folders.Count > 0) await ScanAsync();
+            await RefreshPlaylistsAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Не удалось восстановить настройки: " + ex.Message;
+        }
+    }
+
+    private async Task SaveStateAsync()
+    {
+        try
+        {
+            await _settingsStore.SaveAsync(new PlayerSettings(
+                _folders.ToArray(), (int)VolumeSlider.Value, _shuffle, (int)_repeatMode));
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine("Settings save failed: " + ex);
+        }
+    }
+
+    private async Task RefreshPlaylistsAsync(string? selectName = null)
+    {
+        try
+        {
+            var playlists = await _playlistStore.LoadAllAsync();
+            PlaylistCombo.ItemsSource = playlists.Select(x => x.Name).ToArray();
+            if (!string.IsNullOrWhiteSpace(selectName)) PlaylistCombo.SelectedItem = selectName;
+            else if (PlaylistCombo.Items.Count > 0 && PlaylistCombo.SelectedIndex < 0)
+                PlaylistCombo.SelectedIndex = 0;
+        }
+        catch (Exception ex) { StatusText.Text = "Ошибка списка плейлистов: " + ex.Message; }
     }
 
     private async void AddFolder_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Выберите папку медиатеки", Multiselect = false };
-        if (dialog.ShowDialog(this) == true && !_folders.Contains(dialog.FolderName))
-        { _folders.Add(dialog.FolderName); await ScanAsync(); }
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "Выберите папку медиатеки",
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) == true &&
+            !_folders.Contains(dialog.FolderName, StringComparer.OrdinalIgnoreCase))
+        {
+            _folders.Add(dialog.FolderName);
+            await ScanAsync();
+            await SaveStateAsync();
+        }
     }
 
     private async void Scan_Click(object sender, RoutedEventArgs e) => await ScanAsync();
 
     private async Task ScanAsync()
     {
+        _scanCancellation?.Cancel();
+        _scanCancellation?.Dispose();
+        _scanCancellation = new CancellationTokenSource();
+        var token = _scanCancellation.Token;
         StatusText.Text = "Сканирование медиатеки…";
         try
         {
-            var entries = await _library.ScanAsync(_folders);
+            var entries = await _library.ScanAsync(_folders, token);
+            if (token.IsCancellationRequested) return;
             _items.Clear();
             foreach (var item in entries) _items.Add(item);
-            StatusText.Text = $"Найдено файлов: {_items.Count}";
+            _current = -1;
+            StatusText.Text = "Найдено файлов: " + _items.Count;
         }
+        catch (OperationCanceledException) { StatusText.Text = "Сканирование отменено."; }
         catch (Exception ex) { StatusText.Text = "Ошибка сканирования: " + ex.Message; }
     }
 
     private void OpenFile_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Медиафайлы|*.mp3;*.flac;*.wav;*.m4a;*.aac;*.ogg;*.opus;*.mp4;*.mkv;*.avi;*.mov;*.webm|Все файлы|*.*" };
-        if (dialog.ShowDialog() == true) PlayPath(dialog.FileName);
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "Медиафайлы|*.mp3;*.flac;*.wav;*.m4a;*.aac;*.ogg;*.opus;*.wma;*.mp4;*.mkv;*.avi;*.mov;*.webm|Все файлы|*.*",
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        var entry = CreateEntry(dialog.FileName);
+        if (entry is not null)
+        {
+            var existing = _items.ToList().FindIndex(x => StringComparer.OrdinalIgnoreCase.Equals(x.Path, entry.Path));
+            if (existing < 0) _items.Add(entry);
+            PlayIndex(existing >= 0 ? existing : _items.Count - 1);
+        }
+    }
+
+    private static MediaEntry? CreateEntry(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists) return null;
+            var ext = info.Extension;
+            var audio = new[] { ".mp3", ".flac", ".wav", ".m4a", ".aac", ".ogg", ".opus", ".wma", ".aiff" };
+            var video = new[] { ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".webm", ".m4v", ".mpeg", ".mpg" };
+            if (!audio.Contains(ext, StringComparer.OrdinalIgnoreCase) &&
+                !video.Contains(ext, StringComparer.OrdinalIgnoreCase)) return null;
+            return new MediaEntry(info.Name, info.FullName,
+                audio.Contains(ext, StringComparer.OrdinalIgnoreCase) ? "Аудио" : "Видео", info.Length);
+        }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
     }
 
     private void LibraryList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_suppressSelection && LibraryList.SelectedItem is MediaEntry entry)
-        {
-            _current = _items.IndexOf(entry);
-            PlayPath(entry.Path);
-        }
+        if (_suppressSelection || LibraryList.SelectedItem is not MediaEntry entry) return;
+        _current = _items.IndexOf(entry);
+        PlayPath(entry.Path);
     }
 
     private void PlayPath(string path)
     {
-        using var media = new Media(_libVlc, new Uri(path));
-        _player.Play(media);
-        NowPlayingText.Text = System.IO.Path.GetFileName(path);
-        StatusText.Text = "Воспроизведение";
+        try
+        {
+            _player.Stop();
+            _currentMedia?.Dispose();
+            _currentMedia = new Media(_libVlc, new Uri(path, UriKind.Absolute));
+            if (!_player.Play(_currentMedia))
+            {
+                StatusText.Text = "Не удалось начать воспроизведение.";
+                return;
+            }
+            _currentPath = path;
+            NowPlayingText.Text = Uri.TryCreate(path, UriKind.Absolute, out var uri) && !uri.IsFile
+                ? uri.Host + uri.AbsolutePath : Path.GetFileName(path);
+            TrackDetailsText.Text = File.Exists(path) ? new FileInfo(path).DirectoryName ?? "Локальный файл" : "Сетевой источник";
+            StatusText.Text = "Воспроизведение";
+            SeekSlider.Value = 0;
+            PositionText.Text = "00:00";
+            DurationText.Text = "—";
+            if (File.Exists(path))
+            {
+                try
+                {
+                    var metadata = _metadata.Read(path);
+                    if (!string.IsNullOrWhiteSpace(metadata.Title)) NowPlayingText.Text = metadata.Title;
+                    var details = new[] { metadata.Artist, metadata.Album }.Where(x => !string.IsNullOrWhiteSpace(x));
+                    if (details.Any()) TrackDetailsText.Text = string.Join("  •  ", details);
+                }
+                catch { }
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Ошибка воспроизведения: " + ex.Message;
+        }
     }
 
     private void PlayPause_Click(object sender, RoutedEventArgs e)
     {
-        if (_player.Media is null && _items.Count > 0) { _current = 0; PlayPath(_items[0].Path); }
-        else if (_player.IsPlaying) _player.Pause();
+        if (_currentMedia is null)
+        {
+            if (_items.Count > 0) PlayIndex(_current >= 0 ? _current : 0);
+            return;
+        }
+        if (_player.IsPlaying) _player.Pause();
         else _player.Play();
     }
 
-    private void Previous_Click(object sender, RoutedEventArgs e) => PlayIndex(_current - 1);
-    private void Next_Click(object sender, RoutedEventArgs e) => PlayIndex(_current + 1);
-    private void Next() => PlayIndex(_current + 1);
-    private void PlayIndex(int index)
+    private void Previous_Click(object sender, RoutedEventArgs e)
+    {
+        if (_player.Time > 5000) { _player.Time = 0; return; }
+        PlayRelative(-1);
+    }
+
+    private void Next_Click(object sender, RoutedEventArgs e) => PlayRelative(1);
+
+    private void PlayRelative(int direction)
     {
         if (_items.Count == 0) return;
-        _current = (index + _items.Count) % _items.Count;
+        int next;
+        if (_shuffle && _items.Count > 1)
+        {
+            do { next = _random.Next(_items.Count); } while (next == _current);
+        }
+        else
+        {
+            next = _current + direction;
+            if (next < 0 || next >= _items.Count)
+            {
+                if (_repeatMode == RepeatMode.All) next = (next + _items.Count) % _items.Count;
+                else { StatusText.Text = "Конец очереди."; return; }
+            }
+        }
+        PlayIndex(next);
+    }
+
+    private void PlayIndex(int index)
+    {
+        if (index < 0 || index >= _items.Count) return;
+        _current = index;
         _suppressSelection = true;
         LibraryList.SelectedIndex = _current;
+        LibraryList.ScrollIntoView(LibraryList.SelectedItem);
         _suppressSelection = false;
         PlayPath(_items[_current].Path);
+    }
+
+    private void HandleEndReached()
+    {
+        if (_repeatMode == RepeatMode.One && !string.IsNullOrWhiteSpace(_currentPath))
+        {
+            _player.Stop();
+            PlayPath(_currentPath);
+            return;
+        }
+        if (_items.Count == 0) return;
+        if (_shuffle || _current < _items.Count - 1 || _repeatMode == RepeatMode.All)
+            PlayRelative(1);
+        else
+        {
+            StatusText.Text = "Воспроизведение завершено.";
+            PlayPauseButton.Content = "▶";
+        }
+    }
+
+    private void Shuffle_Click(object sender, RoutedEventArgs e)
+    {
+        _shuffle = !_shuffle;
+        UpdateTransportModeLabels();
+        _ = SaveStateAsync();
+    }
+
+    private void Repeat_Click(object sender, RoutedEventArgs e)
+    {
+        _repeatMode = _repeatMode switch
+        {
+            RepeatMode.Off => RepeatMode.All,
+            RepeatMode.All => RepeatMode.One,
+            _ => RepeatMode.Off
+        };
+        UpdateTransportModeLabels();
+        _ = SaveStateAsync();
+    }
+
+    private void UpdateTransportModeLabels()
+    {
+        ShuffleButton.Content = _shuffle ? "Перемешать: вкл." : "Перемешать: выкл.";
+        RepeatButton.Content = _repeatMode switch
+        {
+            RepeatMode.All => "Повтор: всё",
+            RepeatMode.One => "Повтор: трек",
+            _ => "Повтор: выкл."
+        };
+    }
+
+    private async void SavePlaylist_Click(object sender, RoutedEventArgs e)
+    {
+        if (_items.Count == 0)
+        {
+            StatusText.Text = "Список пуст. Сначала добавьте медиафайлы.";
+            return;
+        }
+        var prompt = new InputPromptWindow("Сохранить плейлист", "Название плейлиста:", "Избранное") { Owner = this };
+        if (prompt.ShowDialog() != true) return;
+        try
+        {
+            var name = prompt.Value.Trim();
+            await _playlistStore.SaveAsync(new PlaylistData(name, _items.Select(x => x.Path).ToArray()));
+            await RefreshPlaylistsAsync(name);
+            StatusText.Text = "Плейлист «" + name + "» сохранён.";
+        }
+        catch (Exception ex) { StatusText.Text = "Не удалось сохранить плейлист: " + ex.Message; }
+    }
+
+    private async void LoadPlaylist_Click(object sender, RoutedEventArgs e)
+    {
+        if (PlaylistCombo.SelectedItem is not string name) return;
+        try
+        {
+            var all = await _playlistStore.LoadAllAsync();
+            var playlist = all.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (playlist is null) { StatusText.Text = "Плейлист не найден."; return; }
+            var entries = playlist.Tracks.Select(CreateEntry).Where(x => x is not null).Cast<MediaEntry>().ToArray();
+            _items.Clear();
+            foreach (var entry in entries) _items.Add(entry);
+            _current = -1;
+            if (_items.Count > 0) PlayIndex(0);
+            StatusText.Text = "Загружен плейлист «" + name + "». Файлов: " + _items.Count;
+            if (_items.Count == 0) StatusText.Text += " (файлы недоступны)";
+        }
+        catch (Exception ex) { StatusText.Text = "Не удалось загрузить плейлист: " + ex.Message; }
+    }
+
+    private async void DeletePlaylist_Click(object sender, RoutedEventArgs e)
+    {
+        if (PlaylistCombo.SelectedItem is not string name) return;
+        if (MessageBox.Show(this, "Удалить плейлист «" + name + "»? Файлы не будут удалены.",
+            "ChiyuriPlayer", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        try
+        {
+            await _playlistStore.DeleteAsync(name);
+            await RefreshPlaylistsAsync();
+            StatusText.Text = "Плейлист удалён.";
+        }
+        catch (Exception ex) { StatusText.Text = "Ошибка удаления плейлиста: " + ex.Message; }
+    }
+
+    private void OpenNetwork_Click(object sender, RoutedEventArgs e)
+    {
+        var prompt = new InputPromptWindow("Сетевой источник", "Введите URL потока или сетевого файла:",
+            "https://example.com/media/stream.m3u8") { Owner = this };
+        if (prompt.ShowDialog() != true) return;
+        var address = prompt.Value.Trim();
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) ||
+            !new[] { "http", "https", "rtsp", "rtmp", "udp", "tcp", "mms", "smb", "ftp" }
+                .Contains(uri.Scheme, StringComparer.OrdinalIgnoreCase))
+        {
+            MessageBox.Show(this, "Поддерживаются URL со схемами HTTP(S), RTSP, RTMP, UDP, TCP, MMS, SMB и FTP.",
+                "Неверный адрес", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        _current = -1;
+        PlayPath(uri.AbsoluteUri);
     }
 
     private void Subtitles_Click(object sender, RoutedEventArgs e)
@@ -117,42 +426,128 @@ public partial class MainWindow : Window
             var added = _player.AddSlave(MediaSlaveType.Subtitle, new Uri(dialog.FileName).AbsoluteUri, true);
             StatusText.Text = added ? "Внешние субтитры подключены." : "Не удалось подключить субтитры.";
         }
-        catch (Exception ex)
-        {
-            StatusText.Text = "Ошибка субтитров: " + ex.Message;
-        }
+        catch (Exception ex) { StatusText.Text = "Ошибка субтитров: " + ex.Message; }
     }
 
     private void EditMetadata_Click(object sender, RoutedEventArgs e)
     {
         if (LibraryList.SelectedItem is not MediaEntry entry)
         {
-            StatusText.Text = "Сначала выберите файл в медиатеке.";
+            StatusText.Text = "Выберите локальный файл в медиатеке.";
             return;
         }
         try
         {
+            var wasPlaying = string.Equals(_currentPath, entry.Path, StringComparison.OrdinalIgnoreCase);
+            if (wasPlaying)
+            {
+                _player.Stop();
+                _currentMedia?.Dispose();
+                _currentMedia = null;
+            }
             var editor = new MetadataEditorWindow(_metadata.Read(entry.Path)) { Owner = this };
             if (editor.ShowDialog() == true)
             {
                 _metadata.Save(entry.Path, editor.Result);
-                StatusText.Text = "Метаданные сохранены.";
+                StatusText.Text = "Метаданные сохранены. Резервная копия создана в папке ChiyuriPlayer/Backups.";
+                if (wasPlaying) PlayPath(entry.Path);
             }
+            else if (wasPlaying) PlayPath(entry.Path);
         }
         catch (Exception ex)
         {
             MessageBox.Show(this, "Не удалось прочитать или сохранить метаданные: " + ex.Message,
                 "ChiyuriPlayer", MessageBoxButton.OK, MessageBoxImage.Error);
+            if (string.Equals(_currentPath, entry.Path, StringComparison.OrdinalIgnoreCase) && _currentMedia is null)
+                PlayPath(entry.Path);
         }
+    }
+
+    private void ShowLyrics_Click(object sender, RoutedEventArgs e)
+    {
+        var path = LibraryList.SelectedItem is MediaEntry entry ? entry.Path : _currentPath;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            StatusText.Text = "Текст доступен для локального аудиофайла с сохранёнными текстами.";
+            return;
+        }
+        try
+        {
+            var metadata = _metadata.Read(path);
+            var viewer = new LyricsViewerWindow(metadata.Title, metadata.Artist, metadata.Lyrics) { Owner = this };
+            viewer.ShowDialog();
+        }
+        catch (Exception ex) { StatusText.Text = "Не удалось прочитать текст: " + ex.Message; }
+    }
+
+    private void Equalizer_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var window = new AudioEqualizerWindow(_player) { Owner = this };
+            window.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Эквалайзер недоступен: " + ex.Message,
+                "ChiyuriPlayer", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void Fullscreen_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
+
+    private void ToggleFullscreen()
+    {
+        if (!_isFullscreen)
+        {
+            WindowStyle = WindowStyle.None;
+            WindowState = WindowState.Maximized;
+            HeaderBar.Visibility = Visibility.Collapsed;
+            FooterBar.Visibility = Visibility.Collapsed;
+            SidebarBorder.Visibility = Visibility.Collapsed;
+            MainLayout.ColumnDefinitions[0].Width = new GridLength(0);
+            _isFullscreen = true;
+        }
+        else
+        {
+            WindowStyle = WindowStyle.SingleBorderWindow;
+            WindowState = WindowState.Normal;
+            HeaderBar.Visibility = Visibility.Visible;
+            FooterBar.Visibility = Visibility.Visible;
+            SidebarBorder.Visibility = Visibility.Visible;
+            MainLayout.ColumnDefinitions[0].Width = new GridLength(330);
+            _isFullscreen = false;
+        }
+    }
+
+    private void MainWindow_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _isFullscreen) { ToggleFullscreen(); e.Handled = true; return; }
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.O) { OpenFile_Click(this, new RoutedEventArgs()); e.Handled = true; }
+        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.K) { OpenNetwork_Click(this, new RoutedEventArgs()); e.Handled = true; }
+        else if (Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.Space) { PlayPause_Click(this, new RoutedEventArgs()); e.Handled = true; }
+        else if (Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.Left && _player.IsSeekable) { _player.Time = Math.Max(0, _player.Time - 5000); e.Handled = true; }
+        else if (Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.Right && _player.IsSeekable) { _player.Time = Math.Min(_player.Length, _player.Time + 5000); e.Handled = true; }
     }
 
     private void Volume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_player is not null) _player.Volume = (int)e.NewValue;
+        if (_player is null) return;
+        var value = (int)Math.Clamp(e.NewValue, 0, 200);
+        _player.Volume = value;
+        VolumeText.Text = value.ToString() + "%";
     }
 
-    private void Seek_Changed(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void Seek_Changed(object sender, MouseButtonEventArgs e)
     {
-        if (_player.IsSeekable) _player.Time = (long)SeekSlider.Value;
+        if (!_seekUpdateInProgress && _player.IsSeekable)
+            _player.Time = (long)SeekSlider.Value;
+    }
+
+    private static string FormatTime(long milliseconds)
+    {
+        if (milliseconds < 0) milliseconds = 0;
+        var time = TimeSpan.FromMilliseconds(milliseconds);
+        return time.TotalHours >= 1 ? time.ToString(@"h\:mm\:ss") : time.ToString(@"mm\:ss");
     }
 }
