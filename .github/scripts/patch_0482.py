@@ -295,7 +295,7 @@ for path in dict.fromkeys(text_files):
     original = path.read_text(encoding="utf-8")
     lines = original.splitlines()
     normalized = "\n".join(line.rstrip(" " + chr(9)) for line in lines)
-    if original.endswith(chr(10)) and normalized:
+    if normalized and not normalized.endswith(chr(10)):
         normalized += "\n"
     if normalized != original:
         path.write_text(normalized, encoding="utf-8")
