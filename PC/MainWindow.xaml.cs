@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows.Data;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -25,6 +27,7 @@ public partial class MainWindow : Window
     private readonly PlayerSettingsStore _settingsStore = new();
     private readonly EqualizerSettingsStore _equalizerSettingsStore = new();
     private readonly ObservableCollection<MediaEntry> _items = new();
+    private ICollectionView _libraryView = null!;
     private readonly List<string> _folders = new();
     private readonly Random _random = new();
 
@@ -34,6 +37,8 @@ public partial class MainWindow : Window
     private int _current = -1;
     private bool _suppressSelection;
     private bool _isFullscreen;
+    private WindowState _fullscreenPreviousWindowState;
+    private WindowStyle _fullscreenPreviousWindowStyle;
     private RepeatMode _repeatMode;
     private bool _shuffle;
     private bool _seekUpdateInProgress;
@@ -47,6 +52,8 @@ public partial class MainWindow : Window
         _player = new MediaPlayer(_libVlc);
         VideoSurface.MediaPlayer = _player;
         LibraryList.ItemsSource = _items;
+        _libraryView = CollectionViewSource.GetDefaultView(_items);
+        _libraryView.Filter = FilterMediaEntry;
         _player.Volume = 80;
         VolumeSlider.Value = 80;
         VolumeText.Text = "80%";
@@ -60,7 +67,7 @@ public partial class MainWindow : Window
         }));
         _player.TimeChanged += (_, e) => Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (_player.IsSeekable && !SeekSlider.IsMouseOver)
+            if (_player.IsSeekable && !SeekSlider.IsMouseCaptureWithin)
             {
                 _seekUpdateInProgress = true;
                 SeekSlider.Value = Math.Clamp(e.Time, 0, Math.Max(1, SeekSlider.Maximum));
@@ -141,6 +148,82 @@ public partial class MainWindow : Window
                 PlaylistCombo.SelectedIndex = 0;
         }
         catch (Exception ex) { StatusText.Text = "Ошибка списка плейлистов: " + ex.Message; }
+    }
+
+    private void MainWindow_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop)
+            ? DragDropEffects.Copy
+            : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void MainWindow_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop) ||
+            e.Data.GetData(DataFormats.FileDrop) is not string[] paths)
+            return;
+
+        var foldersChanged = false;
+        string? playlistToImport = null;
+        var droppedFiles = new List<string>();
+
+        foreach (var path in paths)
+        {
+            if (Directory.Exists(path))
+            {
+                if (!_folders.Contains(path, StringComparer.OrdinalIgnoreCase))
+                {
+                    _folders.Add(path);
+                    foldersChanged = true;
+                }
+                continue;
+            }
+
+            if (!File.Exists(path)) continue;
+            var extension = Path.GetExtension(path);
+            if (playlistToImport is null &&
+                new[] { ".m3u", ".m3u8", ".pls" }.Contains(extension, StringComparer.OrdinalIgnoreCase))
+            {
+                playlistToImport = path;
+                continue;
+            }
+            droppedFiles.Add(path);
+        }
+
+        if (foldersChanged)
+        {
+            await ScanAsync();
+            await SaveStateAsync();
+        }
+
+        if (playlistToImport is not null)
+        {
+            await LoadExternalPlaylistAsync(playlistToImport);
+            return;
+        }
+
+        var firstIndex = -1;
+        foreach (var path in droppedFiles)
+        {
+            var entry = CreateEntry(path);
+            if (entry is null) continue;
+            var existing = _items.ToList().FindIndex(x =>
+                StringComparer.OrdinalIgnoreCase.Equals(x.Path, entry.Path));
+            var index = existing >= 0 ? existing : _items.Count;
+            if (existing < 0) _items.Add(entry);
+            if (firstIndex < 0) firstIndex = index;
+        }
+
+        if (firstIndex >= 0)
+        {
+            PlayIndex(firstIndex);
+            StatusText.Text = "Добавлено перетаскиванием файлов.";
+        }
+        else if (foldersChanged)
+        {
+            StatusText.Text = "Добавленные папки просканированы.";
+        }
     }
 
     private async void AddFolder_Click(object sender, RoutedEventArgs e)
@@ -271,6 +354,21 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool FilterMediaEntry(object item)
+    {
+        if (item is not MediaEntry entry) return false;
+        var query = SearchBox?.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(query)) return true;
+        return entry.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+               entry.Kind.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+               entry.Path.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        _libraryView?.Refresh();
+    }
+
     private void LibraryList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_suppressSelection || LibraryList.SelectedItem is not MediaEntry entry) return;
@@ -305,6 +403,8 @@ public partial class MainWindow : Window
                 ? uri.Host + uri.AbsolutePath : Path.GetFileName(path);
             TrackDetailsText.Text = File.Exists(path) ? new FileInfo(path).DirectoryName ?? "Локальный файл" : "Сетевой источник";
             StatusText.Text = "Воспроизведение";
+            FavoriteButton.Content = "☆";
+            _ = UpdateFavoriteButtonAsync(path);
             SeekSlider.Value = 0;
             PositionText.Text = "00:00";
             DurationText.Text = "—";
@@ -402,8 +502,9 @@ public partial class MainWindow : Window
         if (index < 0 || index >= _items.Count) return;
         _current = index;
         _suppressSelection = true;
-        LibraryList.SelectedIndex = _current;
-        LibraryList.ScrollIntoView(LibraryList.SelectedItem);
+        LibraryList.SelectedItem = _items[_current];
+        if (_libraryView.Contains(_items[_current]))
+            LibraryList.ScrollIntoView(LibraryList.SelectedItem);
         _suppressSelection = false;
         PlayPath(_items[_current].Path);
     }
@@ -536,6 +637,86 @@ public partial class MainWindow : Window
         }
     }
 
+    private async Task UpdateFavoriteButtonAsync(string path)
+    {
+        try
+        {
+            var playlists = await _playlistStore.LoadAllAsync();
+            var favorite = playlists.FirstOrDefault(x =>
+                string.Equals(x.Name, "Избранное", StringComparison.OrdinalIgnoreCase));
+            var isFavorite = favorite?.Tracks.Any(x =>
+                StringComparer.OrdinalIgnoreCase.Equals(x, path)) == true;
+            if (StringComparer.OrdinalIgnoreCase.Equals(_currentPath, path))
+                FavoriteButton.Content = isFavorite ? "★" : "☆";
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine("Favorite state refresh failed: " + ex);
+        }
+    }
+
+    private async void ToggleFavorite_Click(object sender, RoutedEventArgs e)
+    {
+        var path = _currentPath;
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            StatusText.Text = "Сначала запустите медиафайл.";
+            return;
+        }
+
+        try
+        {
+            var playlists = await _playlistStore.LoadAllAsync();
+            var favorite = playlists.FirstOrDefault(x =>
+                string.Equals(x.Name, "Избранное", StringComparison.OrdinalIgnoreCase));
+            var tracks = favorite?.Tracks.ToList() ?? new List<string>();
+            var existing = tracks.FindIndex(x =>
+                StringComparer.OrdinalIgnoreCase.Equals(x, path));
+
+            if (existing >= 0)
+            {
+                tracks.RemoveAt(existing);
+                StatusText.Text = "Удалено из избранного.";
+            }
+            else
+            {
+                tracks.Add(path);
+                StatusText.Text = "Добавлено в избранное.";
+            }
+
+            if (tracks.Count == 0)
+                await _playlistStore.DeleteAsync("Избранное");
+            else
+                await _playlistStore.SaveAsync(new PlaylistData("Избранное", tracks));
+
+            await RefreshPlaylistsAsync();
+            await UpdateFavoriteButtonAsync(path);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Не удалось обновить избранное: " + ex.Message;
+        }
+    }
+
+    private async void ShowFavorites_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var playlists = await _playlistStore.LoadAllAsync();
+            if (!playlists.Any(x => string.Equals(x.Name, "Избранное", StringComparison.OrdinalIgnoreCase)))
+            {
+                StatusText.Text = "В избранном пока нет файлов.";
+                return;
+            }
+            await RefreshPlaylistsAsync("Избранное");
+            LoadPlaylist_Click(this, new RoutedEventArgs());
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Не удалось открыть избранное: " + ex.Message;
+        }
+    }
+
     private void OpenNetwork_Click(object sender, RoutedEventArgs e)
     {
         var prompt = new InputPromptWindow("Сетевой источник", "Введите URL потока или сетевого файла:",
@@ -647,6 +828,8 @@ public partial class MainWindow : Window
     {
         if (!_isFullscreen)
         {
+            _fullscreenPreviousWindowState = WindowState;
+            _fullscreenPreviousWindowStyle = WindowStyle;
             WindowStyle = WindowStyle.None;
             WindowState = WindowState.Maximized;
             HeaderBar.Visibility = Visibility.Collapsed;
@@ -662,8 +845,8 @@ public partial class MainWindow : Window
             FullscreenControls.BeginAnimation(UIElement.OpacityProperty, null);
             FullscreenControls.Visibility = Visibility.Collapsed;
             Mouse.OverrideCursor = null;
-            WindowStyle = WindowStyle.SingleBorderWindow;
-            WindowState = WindowState.Normal;
+            WindowStyle = _fullscreenPreviousWindowStyle;
+            WindowState = _fullscreenPreviousWindowState;
             HeaderBar.Visibility = Visibility.Visible;
             FooterBar.Visibility = Visibility.Visible;
             SidebarBorder.Visibility = Visibility.Visible;

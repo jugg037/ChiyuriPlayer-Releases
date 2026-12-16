@@ -39,8 +39,15 @@ public sealed class PlayerSettingsStore
         Directory.CreateDirectory(_directory);
         var path = Path.Combine(_directory, "settings.json");
         var temp = path + ".tmp";
-        await using (var stream = File.Create(temp))
-            await JsonSerializer.SerializeAsync(stream, settings, Options, token);
-        File.Move(temp, path, true);
+        try
+        {
+            await using (var stream = File.Create(temp))
+                await JsonSerializer.SerializeAsync(stream, settings, Options, token);
+            File.Move(temp, path, true);
+        }
+        finally
+        {
+            if (File.Exists(temp)) File.Delete(temp);
+        }
     }
 }

@@ -4,7 +4,8 @@
         xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
         Title="ChiyuriPlayer" Height="860" Width="1460" MinHeight="650" MinWidth="1050"
         Background="{StaticResource Background}" Foreground="{StaticResource TextPrimary}"
-        WindowStartupLocation="CenterScreen" KeyDown="MainWindow_KeyDown">
+        WindowStartupLocation="CenterScreen" KeyDown="MainWindow_KeyDown" AllowDrop="True"
+        DragOver="MainWindow_DragOver" Drop="MainWindow_Drop">
   <Grid x:Name="MainGrid">
     <Grid.RowDefinitions><RowDefinition Height="64"/><RowDefinition Height="*"/><RowDefinition Height="124"/></Grid.RowDefinitions>
     <Border x:Name="HeaderBar" Grid.Row="0" Background="#190B10" BorderBrush="#4B1725" BorderThickness="0,0,0,1">
@@ -32,15 +33,22 @@
       <Grid.ColumnDefinitions><ColumnDefinition Width="330"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border x:Name="SidebarBorder" Grid.Column="0" Background="{StaticResource Panel}" CornerRadius="8" Padding="12" Margin="0,0,10,0">
         <Grid>
-          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
           <TextBlock Text="МЕДИАТЕКА И ПЛЕЙЛИСТЫ" FontSize="13" Foreground="#D56B83" Margin="4,4,4,10"/>
-          <ComboBox x:Name="PlaylistCombo" Grid.Row="1" Height="32" Margin="3,0,3,6" ToolTip="Сохранённые плейлисты"/>
-          <WrapPanel Grid.Row="2" Margin="0,0,0,8">
+          <TextBox x:Name="SearchBox" Grid.Row="1" Height="31" Padding="8,5" Margin="3,0,3,6"
+                   Background="#2B1920" Foreground="White" BorderBrush="#703235"
+                   ToolTip="Поиск по названию, типу или пути" TextChanged="SearchBox_TextChanged"/>
+          <ComboBox x:Name="PlaylistCombo" Grid.Row="2" Height="32" Margin="3,0,3,6" ToolTip="Сохранённые плейлисты"/>
+          <WrapPanel Grid.Row="3" Margin="0,0,0,8">
             <Button Content="Сохранить список" Click="SavePlaylist_Click"/>
             <Button Content="Загрузить" Click="LoadPlaylist_Click"/>
             <Button Content="Удалить" Click="DeletePlaylist_Click"/>
+            <Button Content="Избранное" Click="ShowFavorites_Click"/>
           </WrapPanel>
-          <ListBox x:Name="LibraryList" Grid.Row="3" Background="Transparent" BorderThickness="0"
+          <ListBox x:Name="LibraryList" Grid.Row="4" Background="Transparent" BorderThickness="0"
                    Foreground="{StaticResource TextPrimary}" SelectionChanged="LibraryList_SelectionChanged">
             <ListBox.ItemTemplate>
               <DataTemplate>
@@ -106,6 +114,7 @@
             <Button Content="⏮" Click="Previous_Click" ToolTip="Предыдущий"/>
             <Button x:Name="PlayPauseButton" Content="▶ / ❚❚" Click="PlayPause_Click" ToolTip="Воспроизведение / пауза"/>
             <Button Content="⏭" Click="Next_Click" ToolTip="Следующий"/>
+            <Button x:Name="FavoriteButton" Content="☆" Click="ToggleFavorite_Click" ToolTip="Добавить или убрать из избранного"/>
             <Button x:Name="ShuffleButton" Content="Перемешать: выкл." Click="Shuffle_Click"/>
             <Button x:Name="RepeatButton" Content="Повтор: выкл." Click="Repeat_Click"/>
             <TextBlock Text="Громкость" VerticalAlignment="Center" Margin="10,0,4,0"/>

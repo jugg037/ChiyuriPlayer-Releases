@@ -105,17 +105,14 @@ public sealed class MetadataService
                 file.Save();
             }
 
-            if (!lyricsEmbedded)
+            if (string.IsNullOrWhiteSpace(metadata.Lyrics))
             {
-                if (string.IsNullOrWhiteSpace(metadata.Lyrics))
-                {
-                    if (File.Exists(sidecar)) File.Delete(sidecar);
-                }
-                else
-                {
-                    File.WriteAllText(temporarySidecar, metadata.Lyrics, new UTF8Encoding(false));
-                    File.Move(temporarySidecar, sidecar, true);
-                }
+                if (File.Exists(sidecar)) File.Delete(sidecar);
+            }
+            else if (!lyricsEmbedded)
+            {
+                File.WriteAllText(temporarySidecar, metadata.Lyrics, new UTF8Encoding(false));
+                File.Move(temporarySidecar, sidecar, true);
             }
         }
         catch

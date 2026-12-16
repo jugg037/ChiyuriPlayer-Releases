@@ -4,9 +4,9 @@
 - Windows desktop shell: WPF on .NET 10.
 - Playback engine: LibVLCSharp + VideoLAN native runtime and plugins.
 - Metadata: TagLibSharp; lyrics in supported embedded tag types and LRC sidecar fallback; front-cover artwork read/write with backup.
-- Local library: recursive filesystem scan with cancellation and reparse-point protection.
+- Local library: recursive filesystem scan with cancellation and reparse-point protection; search through a filtered collection view.
 - Network: direct supported stream URLs, Windows UNC shares and WebDAV PROPFIND browsing; URL credentials are never persisted.
-- Playlists: JSON persistence and isolated M3U/M3U8/PLS import service.
+- Playlists: JSON persistence, favorites playlist and isolated M3U/M3U8/PLS import service.
 - Settings: JSON under AppData/ChiyuriPlayer, including equalizer bands and preamp.
 - Delivery: self-contained Windows x64 application folder, portable ZIP and Inno Setup installer.
 

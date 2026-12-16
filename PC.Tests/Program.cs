@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text;
-using System.Text;
 using ChiyuriPlayer.PC.Services;
 
 static void Check(bool condition, string message)
@@ -105,6 +104,19 @@ finally
 Check(!(await playlistStore.LoadAllAsync()).Any(x => x.Name == playlistName),
     "deletes a playlist without touching media files");
 
+try
+{
+    await playlistStore.SaveAsync(new PlaylistData("Избранное", new[] { "C:/Media/favorite.mp3" }));
+    var favorites = (await playlistStore.LoadAllAsync())
+        .FirstOrDefault(x => x.Name == "Избранное");
+    Check(favorites?.Tracks.SingleOrDefault() == "C:/Media/favorite.mp3",
+        "persists favorites as a dedicated named playlist");
+}
+finally
+{
+    await playlistStore.DeleteAsync("Избранное");
+}
+
 var settingsStore = new PlayerSettingsStore();
 var previousSettings = await settingsStore.LoadAsync();
 var testSettings = new PlayerSettings(new[] { root }, 137, true, 2);
@@ -191,6 +203,13 @@ using (var webDavService = new WebDavService(webDavClient))
     }
     catch (InvalidOperationException) { rejectedHttpCredentials = true; }
     Check(rejectedHttpCredentials, "WebDAV refuses to send credentials over unencrypted HTTP");
+    var rejectedUrlCredentials = false;
+    try
+    {
+        await webDavService.ListAsync(new Uri("https://user:secret@dav.example.test/library/"));
+    }
+    catch (ArgumentException) { rejectedUrlCredentials = true; }
+    Check(rejectedUrlCredentials, "WebDAV rejects credentials embedded in URL user-info");
 }
 
 Console.WriteLine("All ChiyuriPlayer PC service checks passed.");
