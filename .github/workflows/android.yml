@@ -2645,7 +2645,7 @@ jobs:
           grep -F 'LaunchedEffect(context, update?.versionCode)' "$UPDATES"
           grep -F '"chiyuri_update_version_" + targetVersionCode in it.tags' "$UPDATES"
           grep -F 'val currentWorkInfo = workInfo?.takeIf' "$UPDATES"
-          grep -F '("chiyuri_update_version_" + info.versionCode) in (currentWorkInfo?.tags ?: emptySet())' "$UPDATES"
+          grep -F '("chiyuri_update_version_" + info.versionCode) in currentWorkInfo.tags' "$UPDATES"
           echo "Update install action is bound to the exact discovered versionCode."
 
       - name: Upload patched source for metadata audit
