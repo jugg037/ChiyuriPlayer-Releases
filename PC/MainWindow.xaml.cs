@@ -17,7 +17,6 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<MediaEntry> _items = new();
     private readonly List<string> _folders = new();
     private int _current = -1;
-    private bool _changingSeek;
 
     public MainWindow()
     {
@@ -29,8 +28,7 @@ public partial class MainWindow : Window
         _player.LengthChanged += (_, e) => Dispatcher.Invoke(() => SeekSlider.Maximum = Math.Max(1, e.Length));
         _player.TimeChanged += (_, e) => Dispatcher.Invoke(() =>
         {
-            if (!_changingSeek && !_player.IsSeekable) return;
-            if (!_changingSeek) SeekSlider.Value = e.Time;
+            if (_player.IsSeekable) SeekSlider.Value = e.Time;
         });
         _player.EndReached += (_, _) => Dispatcher.BeginInvoke(Next);
         Closed += (_, _) => { _player.Dispose(); _libVlc.Dispose(); };
@@ -60,7 +58,7 @@ public partial class MainWindow : Window
 
     private void OpenFile_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = "Медиафайлы|*.mp3;*.flac;*.wav;*.m4a;*.aac;*.ogg;*.opus;*.mp4;*.mkv;*.avi;*.mov;*.webm|Все файлы|*.*" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Медиафайлы|*.mp3;*.flac;*.wav;*.m4a;*.aac;*.ogg;*.opus;*.mp4;*.mkv;*.avi;*.mov;*.webm|Все файлы|*.*" };
         if (dialog.ShowDialog() == true) PlayPath(dialog.FileName);
     }
 
