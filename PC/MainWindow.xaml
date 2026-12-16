@@ -10,6 +10,7 @@
           <Button Content="Сканировать" Click="Scan_Click"/>
           <Button Content="Открыть файл" Click="OpenFile_Click"/>
           <Button Content="Метаданные" Click="EditMetadata_Click"/>
+          <Button Content="Субтитры" Click="Subtitles_Click"/>
         </StackPanel>
       </DockPanel>
     </Border>
