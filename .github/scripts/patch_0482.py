@@ -1,0 +1,77 @@
+from pathlib import Path
+import hashlib
+import re
+
+ROOT = Path("app/src/main/java/com/chiyuri/player")
+
+def replace_once(path: Path, old: str, new: str, label: str) -> None:
+    source = path.read_text(encoding="utf-8")
+    if old in source:
+        source = source.replace(old, new)
+        path.write_text(source, encoding="utf-8")
+    elif new not in source:
+        raise SystemExit(f"patch_0482: expected source pattern missing: {label}")
+
+def remove_redundant_media3_optin(path: Path) -> int:
+    source = path.read_text(encoding="utf-8")
+    pattern = re.compile(r"(?m)^[ \\t]*@OptIn\\((?:androidx\\.media3\\.common\\.util\\.)?UnstableApi::class\\)\\n")
+    updated, count = pattern.subn("", source)
+    if count:
+        path.write_text(updated, encoding="utf-8")
+    return count
+
+# Remove Kotlin opt-in annotations that are ineffective for Media3's Java @UnstableApi.
+expected_optins = {
+    "AudioEffectsController.kt": 1,
+    "AudioVisualizer.kt": 1,
+    "MainActivity.kt": 1,
+    "PlaybackService.kt": 1,
+    "SmbDataSource.kt": 4,
+}
+for name, expected in expected_optins.items():
+    count = remove_redundant_media3_optin(ROOT / name)
+    if count not in (0, expected):
+        raise SystemExit(f"patch_0482: unexpected @OptIn count in {name}: {count}, expected {expected}")
+    source = (ROOT / name).read_text(encoding="utf-8")
+    if re.search(r"(?m)^\\s*@OptIn\\(.*UnstableApi::class\\)", source):
+        raise SystemExit(f"patch_0482: redundant Kotlin @OptIn remains in {name}")
+
+updates = ROOT / "AppUpdates.kt"
+replace_once(updates, "apk!!.getString(", "apk.getString(", "APK asset non-null access")
+replace_once(updates, "checksum!!.getString(", "checksum.getString(", "checksum asset non-null access")
+replace_once(updates, "apk!!.optLong(", "apk.optLong(", "APK size non-null access")
+replace_once(updates, "(currentWorkInfo?.tags ?: emptySet())", "currentWorkInfo.tags", "WorkInfo tags non-null access")
+
+lyrics = ROOT / "LyricsScreen.kt"
+replace_once(lyrics, "embedded?.plainLyrics?.let", "embedded.plainLyrics?.let", "embedded plain lyrics")
+replace_once(lyrics, "embedded?.syncedLyrics", "embedded.syncedLyrics", "embedded synced lyrics")
+
+capture = ROOT / "VideoFrameCapture.kt"
+replace_once(capture, "bitmap!!.compress(", "bitmap.compress(", "video frame bitmap")
+
+gradle = Path("app/build.gradle.kts")
+g = gradle.read_text(encoding="utf-8")
+if 'versionName = "0.6.9"' in g and 'orElse("453")' in g:
+    g = g.replace('versionName = "0.6.9"', 'versionName = "0.6.10"', 1)
+    g = g.replace('orElse("453")', 'orElse("454")', 1)
+elif 'versionName = "0.6.10"' in g and 'orElse("454")' in g:
+    pass
+else:
+    raise SystemExit("patch_0482: expected version baseline 0.6.9/453 or already-updated 0.6.10/454")
+gradle.write_text(g, encoding="utf-8")
+
+# Verify the font payload and its license before it can enter a release APK.
+font = Path("app/src/main/res/font/cinzel_decorative.ttf")
+license_file = Path("app/src/main/assets/licenses/CinzelDecorative-OFL.txt")
+if not font.is_file() or hashlib.sha256(font.read_bytes()).hexdigest() != "5b862be329103ad287a10f0a53e27a40e8cc519999253f1a0223e2dc330b10b8":
+    raise SystemExit("patch_0482: Cinzel Decorative font checksum mismatch")
+if not license_file.is_file():
+    raise SystemExit("patch_0482: required SIL Open Font License file is missing")
+license_text = license_file.read_text(encoding="utf-8")
+if "SIL OPEN FONT LICENSE Version 1.1" not in license_text or "Copyright (c) 2012 Natanael Gama" not in license_text:
+    raise SystemExit("patch_0482: Cinzel Decorative OFL license content is incomplete")
+
+splash = (ROOT / "ChiyuriStartupSplash.kt").read_text(encoding="utf-8")
+if "R.font.cinzel_decorative" not in splash:
+    raise SystemExit("patch_0482: startup artist credit is not using Cinzel Decorative")
+print("patch_0482: Kotlin compiler warning fixes applied; version 0.6.10/454; font checksum and OFL license verified.")
