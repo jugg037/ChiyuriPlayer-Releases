@@ -95,6 +95,9 @@ jobs:
       APP_VERSION_NAME: "0.6.10"
       APP_VERSION_CODE: "454"
     steps:
+      - name: Set default Git branch name
+        run: git config --global init.defaultBranch main
+
       - name: Checkout public release repository
         uses: actions/checkout@v7
 
@@ -2687,7 +2690,7 @@ jobs:
           set -eu
           ANDROID_CLI="$ANDROID_HOME/cmdline-tools/22.0/bin/android"
           test -x "$ANDROID_CLI"
-          yes | "$ANDROID_CLI" --sdk="$ANDROID_HOME" sdk install platforms/android-37.0 build-tools/37.0.0 platform-tools
+          yes | "$ANDROID_CLI" --sdk="$ANDROID_HOME" --no-metrics sdk install platforms/android-37.0 build-tools/37.0.0 platform-tools
           # Android Gradle Plugin resolves compileSdk 37 through the canonical android-37 directory.
           if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
