@@ -83,4 +83,41 @@ if "SIL OPEN FONT LICENSE Version 1.1" not in license_text or "Copyright (c) 201
 splash = (ROOT / "ChiyuriStartupSplash.kt").read_text(encoding="utf-8")
 if "R.font.cinzel_decorative" not in splash:
     raise SystemExit("patch_0482: startup artist credit is not using Cinzel Decorative")
+# Normalize whitespace in all delivered text sources and parse every Android XML resource.
+text_roots = [Path("app/src"), Path(".github/scripts"), Path(".github/workflows"), Path("gradle")]
+text_files = [
+    Path("app/build.gradle.kts"),
+    Path("build.gradle.kts"),
+    Path("settings.gradle.kts"),
+    Path("gradle/wrapper/gradle-wrapper.properties"),
+    Path("README.md"),
+]
+extensions = {".kt", ".py", ".xml", ".kts", ".yml", ".properties", ".md", ".txt"}
+for root in text_roots:
+    if root.exists():
+        text_files.extend(path for path in root.rglob("*") if path.is_file() and path.suffix in extensions)
+for path in dict.fromkeys(text_files):
+    if not path.is_file():
+        continue
+    original = path.read_text(encoding="utf-8")
+    lines = original.splitlines()
+    normalized = "\n".join(line.rstrip(" \\t") for line in lines)
+    if original.endswith(("\\n", "\\r")) and normalized:
+        normalized += "\n"
+    if normalized != original:
+        path.write_text(normalized, encoding="utf-8")
+for path in Path("app/src").rglob("*.xml"):
+    import xml.etree.ElementTree as ET
+    ET.parse(path)
+for path in Path(".github/scripts").glob("patch_*.py"):
+    compile(path.read_text(encoding="utf-8"), str(path), "exec")
+for root in text_roots:
+    if root.exists():
+        for path in root.rglob("*"):
+            if path.is_file() and path.suffix in extensions:
+                for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                    if line.rstrip(" \\t") != line:
+                        raise SystemExit(f"patch_0482: trailing whitespace remains at {path}:{number}")
+print("patch_0482: whitespace, XML parsing and all patch-script syntax checks passed.")
+
 print("patch_0482: Kotlin compiler warning fixes applied; version 0.6.10/454; font checksum and OFL license verified.")
