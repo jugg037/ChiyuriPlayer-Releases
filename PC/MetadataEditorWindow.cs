@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.IO;
+using System.Windows.Media.Imaging;
 using ChiyuriPlayer.PC.Services;
 
 namespace ChiyuriPlayer.PC;
@@ -14,6 +16,10 @@ public sealed class MetadataEditorWindow : Window
     private readonly TextBox _track = new();
     private readonly TextBox _genres = new();
     private readonly TextBox _lyrics = new();
+    private readonly Image _artworkPreview = new() { Width = 150, Height = 150, Stretch = Stretch.Uniform };
+    private readonly TextBlock _artworkStatus = new() { Text = "Обложка не изменена", Foreground = Brushes.Gainsboro, Margin = new Thickness(0, 6, 0, 0) };
+    private string? _selectedArtworkPath;
+    private bool _removeArtwork;
 
     public MediaMetadata Result { get; private set; }
 
@@ -37,6 +43,10 @@ public sealed class MetadataEditorWindow : Window
         _track.Text = metadata.Track == 0 ? string.Empty : metadata.Track.ToString();
         _genres.Text = string.Join("; ", metadata.Genres);
         _lyrics.Text = metadata.Lyrics;
+        _artworkPreview.Source = CreateBitmap(metadata.ArtworkData);
+        _artworkStatus.Text = metadata.ArtworkData is { Length: > 0 }
+            ? "Текущая встроенная обложка"
+            : "Обложка не задана";
 
         var root = new DockPanel { Margin = new Thickness(22) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -65,6 +75,34 @@ public sealed class MetadataEditorWindow : Window
         AddField(fields, "Год", _year);
         AddField(fields, "Номер дорожки", _track);
         AddField(fields, "Жанры (через точку с запятой)", _genres);
+
+        fields.Children.Add(new TextBlock
+        {
+            Text = "Обложка альбома",
+            Margin = new Thickness(0, 12, 0, 5),
+            Foreground = Brushes.Gainsboro
+        });
+        var artworkPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+        _artworkPreview.Background = new SolidColorBrush(Color.FromRgb(43, 25, 32));
+        _artworkPreview.Margin = new Thickness(0, 0, 12, 0);
+        artworkPanel.Children.Add(_artworkPreview);
+        var artworkButtons = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        var chooseArtwork = new Button { Content = "Выбрать изображение", MinWidth = 160, Margin = new Thickness(0, 0, 0, 6) };
+        chooseArtwork.Click += ChooseArtwork_Click;
+        var removeArtwork = new Button { Content = "Удалить обложку", MinWidth = 160, Margin = new Thickness(0, 0, 0, 6) };
+        removeArtwork.Click += (_, _) =>
+        {
+            _removeArtwork = true;
+            _selectedArtworkPath = null;
+            _artworkPreview.Source = null;
+            _artworkStatus.Text = "Обложка будет удалена при сохранении";
+        };
+        artworkButtons.Children.Add(chooseArtwork);
+        artworkButtons.Children.Add(removeArtwork);
+        artworkButtons.Children.Add(_artworkStatus);
+        artworkPanel.Children.Add(artworkButtons);
+        fields.Children.Add(artworkPanel);
+
         fields.Children.Add(new TextBlock
         {
             Text = "Текст песни / Lyrics",
@@ -83,6 +121,53 @@ public sealed class MetadataEditorWindow : Window
         scroll.Content = fields;
         root.Children.Add(scroll);
         Content = root;
+    }
+
+    private void ChooseArtwork_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Выберите обложку альбома",
+            Filter = "Изображения|*.jpg;*.jpeg;*.png;*.gif;*.bmp|Все файлы|*.*",
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            var info = new FileInfo(dialog.FileName);
+            if (info.Length > 20 * 1024 * 1024)
+            {
+                MessageBox.Show(this, "Размер изображения не должен превышать 20 МБ.",
+                    "Слишком большой файл", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            var bytes = File.ReadAllBytes(dialog.FileName);
+            var preview = CreateBitmap(bytes);
+            if (preview is null) throw new InvalidDataException("Выбранный файл не удалось прочитать как изображение.");
+            _artworkPreview.Source = preview;
+            _selectedArtworkPath = dialog.FileName;
+            _removeArtwork = false;
+            _artworkStatus.Text = info.Name;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Не удалось открыть изображение: " + ex.Message,
+                "Обложка", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private static BitmapImage? CreateBitmap(byte[]? data)
+    {
+        if (data is not { Length: > 0 }) return null;
+        using var stream = new MemoryStream(data);
+        var bitmap = new BitmapImage();
+        bitmap.BeginInit();
+        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.DecodePixelWidth = 400;
+        bitmap.StreamSource = stream;
+        bitmap.EndInit();
+        bitmap.Freeze();
+        return bitmap;
     }
 
     private static void AddField(Panel panel, string label, TextBox input)
@@ -111,7 +196,7 @@ public sealed class MetadataEditorWindow : Window
         Result = new MediaMetadata(
             _title.Text.Trim(), _artist.Text.Trim(), _album.Text.Trim(), year, track,
             _genres.Text.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries),
-            _lyrics.Text);
+            _lyrics.Text, Result.ArtworkData, _selectedArtworkPath, _removeArtwork);
         DialogResult = true;
     }
 }

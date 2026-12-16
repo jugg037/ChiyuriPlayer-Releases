@@ -5,7 +5,8 @@ using TagLib.Id3v2;
 namespace ChiyuriPlayer.PC.Services;
 
 public sealed record MediaMetadata(
-    string Title, string Artist, string Album, uint Year, uint Track, string[] Genres, string Lyrics);
+    string Title, string Artist, string Album, uint Year, uint Track, string[] Genres, string Lyrics,
+    byte[]? ArtworkData = null, string? ArtworkPath = null, bool RemoveArtwork = false);
 
 public sealed class MetadataService
 {
@@ -20,7 +21,8 @@ public sealed class MetadataService
             tag.Year,
             tag.Track,
             tag.Genres ?? Array.Empty<string>(),
-            ReadLyrics(file, path));
+            ReadLyrics(file, path),
+            ReadArtwork(tag.Pictures));
     }
 
     public void Save(string path, MediaMetadata metadata)
@@ -53,6 +55,29 @@ public sealed class MetadataService
                 tag.Year = metadata.Year;
                 tag.Track = metadata.Track;
                 tag.Genres = metadata.Genres ?? Array.Empty<string>();
+
+                if (metadata.RemoveArtwork)
+                {
+                    tag.Pictures = (tag.Pictures ?? Array.Empty<TagLib.IPicture>())
+                        .Where(x => x.Type != TagLib.PictureType.FrontCover).ToArray();
+                }
+                else if (!string.IsNullOrWhiteSpace(metadata.ArtworkPath))
+                {
+                    var coverInfo = new FileInfo(metadata.ArtworkPath);
+                    if (!coverInfo.Exists) throw new FileNotFoundException("Файл обложки не найден.", metadata.ArtworkPath);
+                    if (coverInfo.Length > 20 * 1024 * 1024) throw new IOException("Размер обложки не должен превышать 20 МБ.");
+                    var extension = coverInfo.Extension.ToLowerInvariant();
+                    if (!new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp" }.Contains(extension))
+                        throw new NotSupportedException("Поддерживаются обложки JPG, PNG, GIF и BMP.");
+                    var newPicture = new TagLib.Picture(metadata.ArtworkPath)
+                    {
+                        Type = TagLib.PictureType.FrontCover,
+                        Description = "Front Cover"
+                    };
+                    tag.Pictures = (tag.Pictures ?? Array.Empty<TagLib.IPicture>())
+                        .Where(x => x.Type != TagLib.PictureType.FrontCover)
+                        .Append(newPicture).ToArray();
+                }
 
                 var extension = Path.GetExtension(path).ToLowerInvariant();
                 var lyrics = metadata.Lyrics ?? string.Empty;
@@ -105,6 +130,25 @@ public sealed class MetadataService
                 throw new IOException("Сохранение метаданных не удалось, и автоматическое восстановление не завершилось. Резервная копия: " + backup, restoreException);
             }
             throw;
+        }
+    }
+
+    private static byte[]? ReadArtwork(TagLib.IPicture[]? pictures)
+    {
+        try
+        {
+            var picture = (pictures ?? Array.Empty<TagLib.IPicture>())
+                .FirstOrDefault(x => x.Type == TagLib.PictureType.FrontCover)
+                ?? pictures?.FirstOrDefault();
+            if (picture is null) return null;
+            var vector = picture.Data;
+            if (vector.Count is <= 0 or > 20 * 1024 * 1024) return null;
+            var data = vector.Data;
+            return data.Length > 0 ? data : null;
+        }
+        catch
+        {
+            return null;
         }
     }
 

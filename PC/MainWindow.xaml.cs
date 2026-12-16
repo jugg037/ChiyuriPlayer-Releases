@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using LibVLCSharp.Shared;
 using ChiyuriPlayer.PC.Services;
@@ -281,6 +282,16 @@ public partial class MainWindow : Window
     {
         try
         {
+            ArtworkSurface.Source = null;
+            ArtworkSurface.Visibility = Visibility.Collapsed;
+            AudioFallback.Visibility = Visibility.Collapsed;
+            var extensionPath = Uri.TryCreate(path, UriKind.Absolute, out var mediaUri) && !mediaUri.IsFile
+                ? mediaUri.AbsolutePath : path;
+            var isAudio = new[] { ".mp3", ".flac", ".wav", ".m4a", ".aac", ".ogg", ".opus", ".wma", ".aiff" }
+                .Contains(Path.GetExtension(extensionPath), StringComparer.OrdinalIgnoreCase);
+            VideoSurface.Visibility = isAudio ? Visibility.Collapsed : Visibility.Visible;
+            if (isAudio) AudioFallback.Visibility = Visibility.Visible;
+
             _player.Stop();
             _currentMedia?.Dispose();
             _currentMedia = new Media(_libVlc, new Uri(path, UriKind.Absolute));
@@ -305,6 +316,16 @@ public partial class MainWindow : Window
                     if (!string.IsNullOrWhiteSpace(metadata.Title)) NowPlayingText.Text = metadata.Title;
                     var details = new[] { metadata.Artist, metadata.Album }.Where(x => !string.IsNullOrWhiteSpace(x));
                     if (details.Any()) TrackDetailsText.Text = string.Join("  •  ", details);
+                    if (isAudio)
+                    {
+                        var artwork = CreateArtworkBitmap(metadata.ArtworkData);
+                        if (artwork is not null)
+                        {
+                            ArtworkSurface.Source = artwork;
+                            ArtworkSurface.Visibility = Visibility.Visible;
+                            AudioFallback.Visibility = Visibility.Collapsed;
+                        }
+                    }
                 }
                 catch { }
             }
@@ -312,6 +333,27 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = "Ошибка воспроизведения: " + ex.Message;
+        }
+    }
+
+    private static BitmapImage? CreateArtworkBitmap(byte[]? data)
+    {
+        if (data is not { Length: > 0 } || data.Length > 20 * 1024 * 1024) return null;
+        try
+        {
+            using var stream = new MemoryStream(data);
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = 1000;
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
+        catch
+        {
+            return null;
         }
     }
 
