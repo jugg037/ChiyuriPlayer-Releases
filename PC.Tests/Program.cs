@@ -1,3 +1,4 @@
+using System.Text;
 using ChiyuriPlayer.PC.Services;
 
 static void Check(bool condition, string message)
@@ -12,8 +13,10 @@ Directory.CreateDirectory(nested);
 
 try
 {
-    File.WriteAllText(Path.Combine(root, "root-track.mp3"), "audio");
-    File.WriteAllText(Path.Combine(nested, "nested-video.mkv"), "video");
+    var audioPath = Path.Combine(root, "root-track.mp3");
+    var videoPath = Path.Combine(nested, "nested-video.mkv");
+    File.WriteAllText(audioPath, "audio");
+    File.WriteAllText(videoPath, "video");
     File.WriteAllText(Path.Combine(nested, "ignore.txt"), "not media");
 
     var library = new MediaLibrary();
@@ -40,6 +43,42 @@ try
         cancelled = true;
     }
     Check(cancelled, "honours cancellation before scanning");
+
+    var import = new PlaylistImportService();
+    var m3uPath = Path.Combine(root, "import.m3u");
+    File.WriteAllText(m3uPath, string.Join(Environment.NewLine, new[]
+    {
+        "#EXTM3U",
+        "#EXTINF:123,Track",
+        "root-track.mp3",
+        "Albums/Album A/nested-video.mkv",
+        "root-track.mp3",
+        "https://example.invalid/live/channel.m3u8",
+        "https://user:password@example.invalid/private.mp3"
+    }), new UTF8Encoding(false));
+
+    var m3uEntries = import.ReadEntries(m3uPath);
+    Check(m3uEntries.Count == 3, "imports local and network M3U entries and removes duplicates");
+    Check(Path.GetFullPath(m3uEntries[0]) == Path.GetFullPath(audioPath),
+        "resolves M3U relative paths against the playlist directory");
+    Check(m3uEntries[2] == "https://example.invalid/live/channel.m3u8",
+        "preserves supported network streams and rejects credential-bearing URLs");
+
+    var plsPath = Path.Combine(root, "import.pls");
+    File.WriteAllText(plsPath, string.Join(Environment.NewLine, new[]
+    {
+        "[playlist]",
+        "NumberOfEntries=2",
+        "File2=Albums/Album A/nested-video.mkv",
+        "Title2=Video",
+        "File1=root-track.mp3",
+        "Title1=Audio",
+        "Version=2"
+    }), new UTF8Encoding(false));
+
+    var plsEntries = import.ReadEntries(plsPath);
+    Check(plsEntries.Count == 2 && Path.GetFullPath(plsEntries[0]) == Path.GetFullPath(audioPath),
+        "imports PLS entries in numeric track order");
 }
 finally
 {

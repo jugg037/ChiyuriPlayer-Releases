@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly MediaPlayer _player;
     private readonly MediaLibrary _library = new();
     private readonly MetadataService _metadata = new();
+    private readonly PlaylistImportService _playlistImportService = new();
     private readonly PlaylistStore _playlistStore = new();
     private readonly PlayerSettingsStore _settingsStore = new();
     private readonly EqualizerSettingsStore _equalizerSettingsStore = new();
@@ -254,60 +255,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            var extension = Path.GetExtension(playlistPath);
-            var baseDirectory = Path.GetDirectoryName(Path.GetFullPath(playlistPath)) ?? Environment.CurrentDirectory;
-            var entries = await Task.Run(() =>
-            {
-                var rawEntries = new List<(int Order, string Value)>();
-                var lines = File.ReadAllLines(playlistPath);
-                if (extension.Equals(".pls", StringComparison.OrdinalIgnoreCase))
-                {
-                    foreach (var line in lines)
-                    {
-                        var trimmed = line.Trim();
-                        if (!trimmed.StartsWith("File", StringComparison.OrdinalIgnoreCase)) continue;
-                        var equals = trimmed.IndexOf('=');
-                        if (equals <= 4) continue;
-                        var orderText = trimmed.Substring(4, equals - 4);
-                        if (int.TryParse(orderText, out var order))
-                            rawEntries.Add((order, trimmed[(equals + 1)..].Trim()));
-                    }
-                    rawEntries = rawEntries.OrderBy(x => x.Order).ToList();
-                }
-                else
-                {
-                    var order = 0;
-                    foreach (var line in lines)
-                    {
-                        var trimmed = line.Trim();
-                        if (trimmed.Length == 0 || trimmed.StartsWith('#')) continue;
-                        rawEntries.Add((order++, trimmed));
-                    }
-                }
-
-                var result = new List<MediaEntry>();
-                foreach (var item in rawEntries)
-                {
-                    var value = item.Value.Trim().Trim('"');
-                    if (value.Length == 0) continue;
-                    string candidate;
-                    if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && NetworkSchemes.Contains(uri.Scheme))
-                        candidate = uri.AbsoluteUri;
-                    else
-                    {
-                        candidate = Path.IsPathRooted(value)
-                            ? Path.GetFullPath(value)
-                            : Path.GetFullPath(Path.Combine(baseDirectory, value));
-                    }
-                    var entry = CreateEntry(candidate);
-                    if (entry is not null) result.Add(entry);
-                }
-
-                return result
-                    .GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
-                    .Select(x => x.First()).ToArray();
-            });
-
+            var paths = await Task.Run(() => _playlistImportService.ReadEntries(playlistPath));
+            var entries = paths.Select(CreateEntry).Where(x => x is not null).Cast<MediaEntry>().ToArray();
             _items.Clear();
             foreach (var item in entries) _items.Add(item);
             _current = -1;
