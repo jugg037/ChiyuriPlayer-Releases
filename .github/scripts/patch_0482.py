@@ -48,11 +48,11 @@ for name, expected in expected_optins.items():
 updates = ROOT / "AppUpdates.kt"
 replace_once(
     updates,
-    '''    const val CURRENT_VERSION = BuildConfig.VERSION_NAME
+    r'''    const val CURRENT_VERSION = BuildConfig.VERSION_NAME
     const val CURRENT_VERSION_CODE = BuildConfig.VERSION_CODE
 
-    fun autoEnabled(context: Context)''',
-    '''    const val CURRENT_VERSION = BuildConfig.VERSION_NAME
+    fun autoEnabled(context: Context)r''',
+    r'''    const val CURRENT_VERSION = BuildConfig.VERSION_NAME
     const val CURRENT_VERSION_CODE = BuildConfig.VERSION_CODE
 
     internal fun parseReleaseVersionCode(body: String): Int? {
@@ -63,17 +63,17 @@ replace_once(
             ?.groupValues?.getOrNull(1)?.toIntOrNull()
     }
 
-    fun autoEnabled(context: Context)''',
+    fun autoEnabled(context: Context)r''',
     "release versionCode parser"
 )
 replace_once(
     updates,
-    '''            val declaredVersionCode = Regex("""(?im)^\s*versionCode\s*[:=]\s*(\d+)\s*$""")
+    r'''            val declaredVersionCode = Regex("""(?im)^\s*versionCode\s*[:=]\s*(\d+)\s*$""")
                 .find(json.optString("body"))
                 ?.groupValues
                 ?.getOrNull(1)
-                ?.toIntOrNull()''',
-    '''            val declaredVersionCode = parseReleaseVersionCode(json.optString("body"))''',
+                ?.toIntOrNull()r''',
+    r'''            val declaredVersionCode = parseReleaseVersionCode(json.optString("body"))r''',
     "use release versionCode parser"
 )
 replace_once(updates, "apk!!.getString(", "apk.getString(", "APK asset non-null access")
