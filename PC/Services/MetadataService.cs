@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace ChiyuriPlayer.PC.Services;
 
 public sealed record MediaMetadata(string Title, string Artist, string Album, uint Year, uint Track, string[] Genres);
