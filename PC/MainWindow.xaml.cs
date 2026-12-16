@@ -99,6 +99,30 @@ public partial class MainWindow : Window
         PlayPath(_items[_current].Path);
     }
 
+    private void Subtitles_Click(object sender, RoutedEventArgs e)
+    {
+        if (_player.Media is null)
+        {
+            StatusText.Text = "Сначала запустите видео.";
+            return;
+        }
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "Файлы субтитров|*.srt;*.vtt;*.ass;*.ssa;*.sub|Все файлы|*.*",
+            Title = "Выберите файл субтитров"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            var added = _player.AddSlave(MediaSlaveType.Subtitle, new Uri(dialog.FileName), true);
+            StatusText.Text = added ? "Внешние субтитры подключены." : "Не удалось подключить субтитры.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Ошибка субтитров: " + ex.Message;
+        }
+    }
+
     private void EditMetadata_Click(object sender, RoutedEventArgs e)
     {
         if (LibraryList.SelectedItem is not MediaEntry entry)
