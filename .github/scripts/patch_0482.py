@@ -101,7 +101,7 @@ for path in dict.fromkeys(text_files):
         continue
     original = path.read_text(encoding="utf-8")
     lines = original.splitlines()
-    normalized = "\n".join(line.rstrip(" \\t") for line in lines)
+    normalized = "\n".join(line.rstrip(" " + chr(9)) for line in lines)
     if original.endswith(chr(10)) and normalized:
         normalized += "\n"
     if normalized != original:
@@ -112,7 +112,7 @@ for path in Path("app/src").rglob("*.xml"):
         ET.parse(path)
     except ET.ParseError as error:
         xml_lines = path.read_text(encoding="utf-8").splitlines()
-        context = "\\n".join(f"{index + 1}: {line}" for index, line in enumerate(xml_lines))
+        context = chr(10).join(f"{index + 1}: {line}" for index, line in enumerate(xml_lines))
         raise SystemExit(f"patch_0482: malformed Android XML at {path}: {error}\\n{context}")
 for path in Path(".github/scripts").glob("patch_*.py"):
     compile(path.read_text(encoding="utf-8"), str(path), "exec")
@@ -121,7 +121,7 @@ for root in text_roots:
         for path in root.rglob("*"):
             if path.is_file() and path.suffix in extensions:
                 for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-                    if line.rstrip(" \\t") != line:
+                    if line.rstrip(" " + chr(9)) != line:
                         raise SystemExit(f"patch_0482: trailing whitespace remains at {path}:{number}")
 print("patch_0482: whitespace, XML parsing and all patch-script syntax checks passed.")
 
