@@ -508,6 +508,34 @@ public partial class MainWindow : Window
         catch (Exception ex) { StatusText.Text = "Ошибка удаления плейлиста: " + ex.Message; }
     }
 
+    private void OpenWebDav_Click(object sender, RoutedEventArgs e)
+    {
+        var browser = new WebDavBrowserWindow { Owner = this };
+        if (browser.ShowDialog() != true) return;
+
+        var firstIndex = -1;
+        foreach (var address in browser.SelectedUris)
+        {
+            var entry = CreateEntry(address);
+            if (entry is null) continue;
+            var existing = _items.ToList().FindIndex(x =>
+                StringComparer.OrdinalIgnoreCase.Equals(x.Path, entry.Path));
+            var index = existing >= 0 ? existing : _items.Count;
+            if (existing < 0) _items.Add(entry);
+            if (firstIndex < 0) firstIndex = index;
+        }
+
+        if (firstIndex >= 0)
+        {
+            PlayIndex(firstIndex);
+            StatusText.Text = $"Добавлено из WebDAV: {browser.SelectedUris.Count}";
+        }
+        else
+        {
+            StatusText.Text = "В выбранной папке нет поддерживаемых медиафайлов.";
+        }
+    }
+
     private void OpenNetwork_Click(object sender, RoutedEventArgs e)
     {
         var prompt = new InputPromptWindow("Сетевой источник", "Введите URL потока или сетевого файла:",

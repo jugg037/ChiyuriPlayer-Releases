@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text;
 using System.Text;
 using ChiyuriPlayer.PC.Services;
 
@@ -141,4 +143,74 @@ finally
     await equalizerStore.SaveAsync(previousEqualizer);
 }
 
+var webDavXml = """
+<?xml version="1.0" encoding="utf-8"?>
+<D:multistatus xmlns:D="DAV:">
+  <D:response>
+    <D:href>/dav/library/</D:href>
+    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype><D:displayname>Library</D:displayname></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat>
+  </D:response>
+  <D:response>
+    <D:href>/dav/library/albums/</D:href>
+    <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype><D:displayname>Albums</D:displayname></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat>
+  </D:response>
+  <D:response>
+    <D:href>/dav/library/song.mp3</D:href>
+    <D:propstat><D:prop><D:resourcetype/><D:displayname>Song</D:displayname><D:getcontentlength>5242880</D:getcontentlength></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat>
+  </D:response>
+  <D:response>
+    <D:href>/dav/library/readme.txt</D:href>
+    <D:propstat><D:prop><D:resourcetype/><D:displayname>Text</D:displayname></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat>
+  </D:response>
+  <D:response>
+    <D:href>https://evil.example/steal.mp3</D:href>
+    <D:propstat><D:prop><D:resourcetype/><D:displayname>External</D:displayname></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat>
+  </D:response>
+</D:multistatus>
+""";
+var webDavHandler = new StaticWebDavHandler(webDavXml);
+using (var webDavClient = new HttpClient(webDavHandler))
+using (var webDavService = new WebDavService(webDavClient))
+{
+    var listed = await webDavService.ListAsync(
+        new Uri("https://dav.example.test/dav/library"), "test-user", "secret");
+    Check(listed.Count == 2, "WebDAV lists collections and supported media only");
+    Check(listed[0].IsCollection && listed[0].Name == "Albums",
+        "WebDAV lists folders before media files");
+    Check(!listed[1].IsCollection && listed[1].Name == "Song" && listed[1].Size == 5 * 1024 * 1024,
+        "WebDAV reads media file metadata and content length");
+    Check(webDavHandler.LastDepth == "1", "WebDAV uses Depth: 1 for directory enumeration");
+    Check(webDavHandler.LastAuthorization ==
+          "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("test-user:secret")),
+        "WebDAV sends supplied credentials only in the authorization header");
+
+    var rejectedHttpCredentials = false;
+    try
+    {
+        await webDavService.ListAsync(new Uri("http://dav.example.test/library/"), "test-user", "secret");
+    }
+    catch (InvalidOperationException) { rejectedHttpCredentials = true; }
+    Check(rejectedHttpCredentials, "WebDAV refuses to send credentials over unencrypted HTTP");
+}
+
 Console.WriteLine("All ChiyuriPlayer PC service checks passed.");
+
+sealed class StaticWebDavHandler : HttpMessageHandler
+{
+    private readonly string _xml;
+    public string? LastDepth { get; private set; }
+    public string? LastAuthorization { get; private set; }
+
+    public StaticWebDavHandler(string xml) => _xml = xml;
+
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        LastDepth = request.Headers.TryGetValues("Depth", out var depth) ? depth.SingleOrDefault() : null;
+        LastAuthorization = request.Headers.Authorization?.ToString();
+        return Task.FromResult(new HttpResponseMessage((HttpStatusCode)207)
+        {
+            Content = new StringContent(_xml, Encoding.UTF8, "application/xml")
+        });
+    }
+}

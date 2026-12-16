@@ -11,5 +11,6 @@
     <Compile Include="../PC/Services/PlayerSettingsStore.cs" Link="PlayerSettingsStore.cs" />
     <Compile Include="../PC/Services/EqualizerSettingsStore.cs" Link="EqualizerSettingsStore.cs" />
     <Compile Include="../PC/Services/PlaylistImportService.cs" Link="PlaylistImportService.cs" />
+    <Compile Include="../PC/Services/WebDavService.cs" Link="WebDavService.cs" />
   </ItemGroup>
 </Project>

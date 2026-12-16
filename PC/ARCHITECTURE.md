@@ -5,7 +5,7 @@
 - Playback engine: LibVLCSharp + VideoLAN native runtime and plugins.
 - Metadata: TagLibSharp; lyrics in supported embedded tag types and LRC sidecar fallback; front-cover artwork read/write with backup.
 - Local library: recursive filesystem scan with cancellation and reparse-point protection.
-- Network: direct supported stream URLs and Windows UNC shares, without storing URL credentials.
+- Network: direct supported stream URLs, Windows UNC shares and WebDAV PROPFIND browsing; URL credentials are never persisted.
 - Playlists: JSON persistence and isolated M3U/M3U8/PLS import service.
 - Settings: JSON under AppData/ChiyuriPlayer, including equalizer bands and preamp.
 - Delivery: self-contained Windows x64 application folder, portable ZIP and Inno Setup installer.
@@ -20,7 +20,7 @@
 | Playlists | Create/save/load/delete playlists | Drag/drop reorder and smart playlists |
 | Video | Embedded VLC surface, external subtitles, fullscreen controls with auto-hide | Aspect presets, subtitle track selector |
 | Audio | Volume 0–200%, native VLC equalizer, presets, persistent preamp/bands, artwork view | Spectrum visualizer, output-device selector |
-| Network | HTTP(S), RTSP, RTMP, UDP, TCP, MMS, SMB and FTP source URLs; Windows UNC folder scan | WebDAV browser and credential vault |
+| Network | HTTP(S), RTSP, RTMP, UDP, TCP, MMS, SMB and FTP source URLs; Windows UNC folder scan; WebDAV PROPFIND browser | Credential vault and server bookmarks |
 | Desktop | Dark burgundy UI, settings persistence, shortcuts | System tray, system media keys, update UI |
 | Delivery | CI tests, Windows publish, VLC payload verification, app startup, silent install/uninstall tests, ZIP and installer | Release signing |
 
@@ -29,6 +29,8 @@
 - Playlist/settings writes go through temporary files before atomic replacement.
 - Metadata edits create a backup before writing; failed metadata writes attempt automatic restore.
 - Artwork files are size- and extension-checked before embedding; artwork read is limited to 20 MiB.
+- WebDAV credentials are kept in the browser window only; supplying credentials requires HTTPS.
+- WebDAV responses are parsed with DTD processing prohibited and cross-origin hrefs rejected.
 - Network URL user-info credentials are rejected; Windows shares use the current OS security context.
 - Do not overwrite Android main from this branch.
 
