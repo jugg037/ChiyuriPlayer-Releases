@@ -2916,8 +2916,8 @@ jobs:
         run: |
           set -eu
           cat > release-notes.md <<EOF
-          - Устранены предупреждения Kotlin-компилятора в обновлениях, текстах песен, SMB и захвате кадров.
-          - Добавлена проверка контрольной суммы Cinzel Decorative и обязательного файла лицензии SIL Open Font License.
+          - Устранены предупреждения Kotlin-компилятора и усилена null-safety в обновлениях, WebDAV/SMB, MP4-метаданных, миниплеере и видеопревью.
+          - Исправлено распознавание versionCode из release notes; добавлены регрессионные тесты и проверка целостности шрифта Cinzel Decorative и лицензии SIL Open Font License.
           Версия приложения: ${APP_VERSION_NAME} - ${APP_VERSION_CODE}.
           EOF
           gh release create "v${APP_VERSION_NAME}" \
