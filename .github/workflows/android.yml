@@ -2,7 +2,7 @@ name: Android release build
 
 on:
   push:
-    branches: [ "main", "release/0.6.10" ]
+    branches: [ "main", "audit/0.6.10" ]
     paths:
       - ".github/workflows/android.yml"
       - ".github/scripts/patch_0412.py"
@@ -2921,8 +2921,8 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           set -eu
-          if git ls-remote --exit-code --heads origin release/0.6.10 >/dev/null; then
-            git push origin --delete release/0.6.10
+          if git ls-remote --exit-code --heads origin audit/0.6.10 >/dev/null; then
+            git push origin --delete audit/0.6.10
           else
             echo "Temporary release branch already absent."
           fi
