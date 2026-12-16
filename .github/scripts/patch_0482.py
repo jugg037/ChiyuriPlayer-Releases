@@ -276,6 +276,16 @@ if "SIL OPEN FONT LICENSE Version 1.1" not in license_text or "Copyright (c) 201
 splash = (ROOT / "ChiyuriStartupSplash.kt").read_text(encoding="utf-8")
 if "R.font.cinzel_decorative" not in splash:
     raise SystemExit("patch_0482: startup artist credit is not using Cinzel Decorative")
+# Repair the malformed widget root child emitted by the legacy widget patch.
+widget = Path("app/src/main/res/layout/widget_player.xml")
+if widget.exists():
+    xml = widget.read_text(encoding="utf-8")
+    if "<LinearLayou\\n" in xml:
+        xml = xml.replace("<LinearLayou\\n", "<LinearLayout\\n", 1)
+        widget.write_text(xml, encoding="utf-8")
+    if "<LinearLayou " in xml:
+        raise SystemExit("patch_0482: truncated LinearLayout tag remains in widget_player.xml")
+
 # Normalize whitespace in all delivered text sources and parse every Android XML resource.
 text_roots = [Path("app/src"), Path(".github/scripts"), Path(".github/workflows"), Path("gradle")]
 text_files = [
