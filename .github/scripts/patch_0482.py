@@ -111,7 +111,9 @@ for path in Path("app/src").rglob("*.xml"):
     try:
         ET.parse(path)
     except ET.ParseError as error:
-        raise SystemExit(f"patch_0482: malformed Android XML at {path}: {error}")
+        xml_lines = path.read_text(encoding="utf-8").splitlines()
+        context = "\\n".join(f"{index + 1}: {xml_lines[index]}" for index in range(max(0, error.position[0] - 4), min(len(xml_lines), error.position[0] + 3)))
+        raise SystemExit(f"patch_0482: malformed Android XML at {path}: {error}\\n{context}")
 for path in Path(".github/scripts").glob("patch_*.py"):
     compile(path.read_text(encoding="utf-8"), str(path), "exec")
 for root in text_roots:
