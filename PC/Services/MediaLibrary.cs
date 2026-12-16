@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.IO;
 
 namespace ChiyuriPlayer.PC.Services;
@@ -17,12 +16,22 @@ public sealed class MediaLibrary
 
     public async Task<IReadOnlyList<MediaEntry>> ScanAsync(IEnumerable<string> roots, CancellationToken token = default)
     {
-        var found = new List<MediaEntry>();
+        ArgumentNullException.ThrowIfNull(roots);
+        var found = new Dictionary<string, MediaEntry>(StringComparer.OrdinalIgnoreCase);
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         await Task.Run(() =>
         {
-            foreach (var root in roots.Where(Directory.Exists))
+            foreach (var candidate in roots)
             {
                 token.ThrowIfCancellationRequested();
+                if (string.IsNullOrWhiteSpace(candidate)) continue;
+
+                string root;
+                try { root = Path.GetFullPath(candidate); }
+                catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException) { continue; }
+                if (!Directory.Exists(root) || !visited.Add(root)) continue;
+
                 var pending = new Stack<string>();
                 pending.Push(root);
                 while (pending.Count > 0)
@@ -31,28 +40,45 @@ public sealed class MediaLibrary
                     var dir = pending.Pop();
                     try
                     {
+                        var attributes = File.GetAttributes(dir);
+                        if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
+
                         foreach (var file in Directory.EnumerateFiles(dir))
                         {
-                            var ext = Path.GetExtension(file);
-                            if (Audio.Contains(ext) || Video.Contains(ext))
+                            token.ThrowIfCancellationRequested();
+                            try
                             {
-                                try
-                                {
-                                    var info = new FileInfo(file);
-                                    found.Add(new(info.Name, file, Audio.Contains(ext) ? "Аудио" : "Видео", info.Length));
-                                }
-                                catch (IOException) { }
-                                catch (UnauthorizedAccessException) { }
+                                var ext = Path.GetExtension(file);
+                                if (!Audio.Contains(ext) && !Video.Contains(ext)) continue;
+                                var info = new FileInfo(file);
+                                if (!info.Exists) continue;
+                                found.TryAdd(info.FullName, new MediaEntry(
+                                    info.Name, info.FullName, Audio.Contains(ext) ? "Аудио" : "Видео", info.Length));
                             }
+                            catch (IOException) { }
+                            catch (UnauthorizedAccessException) { }
                         }
+
                         foreach (var child in Directory.EnumerateDirectories(dir))
-                            try { pending.Push(child); } catch (UnauthorizedAccessException) { }
+                        {
+                            token.ThrowIfCancellationRequested();
+                            try
+                            {
+                                var fullChild = Path.GetFullPath(child);
+                                if (visited.Add(fullChild) &&
+                                    (File.GetAttributes(fullChild) & FileAttributes.ReparsePoint) == 0)
+                                    pending.Push(fullChild);
+                            }
+                            catch (IOException) { }
+                            catch (UnauthorizedAccessException) { }
+                        }
                     }
-                    catch (UnauthorizedAccessException) { }
                     catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
                 }
             }
         }, token);
-        return found.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+
+        return found.Values.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
     }
 }
