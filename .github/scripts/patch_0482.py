@@ -13,11 +13,20 @@ def replace_once(path: Path, old: str, new: str, label: str) -> None:
 
 def remove_redundant_media3_optin(path: Path) -> int:
     source = path.read_text(encoding="utf-8")
-    count = source.count("@OptIn(UnstableApi::class)\\n") + source.count("@OptIn(androidx.media3.common.util.UnstableApi::class)\\n")
-    source = source.replace("@OptIn(UnstableApi::class)\\n", "")
-    source = source.replace("@OptIn(androidx.media3.common.util.UnstableApi::class)\\n", "")
+    removable = {
+        "@OptIn(UnstableApi::class)",
+        "@OptIn(androidx.media3.common.util.UnstableApi::class)",
+    }
+    lines = source.splitlines(keepends=True)
+    kept = []
+    count = 0
+    for line in lines:
+        if line.strip() in removable:
+            count += 1
+        else:
+            kept.append(line)
     if count:
-        path.write_text(source, encoding="utf-8")
+        path.write_text("".join(kept), encoding="utf-8")
     return count
 
 # Remove Kotlin opt-in annotations that are ineffective for Media3's Java @UnstableApi.
