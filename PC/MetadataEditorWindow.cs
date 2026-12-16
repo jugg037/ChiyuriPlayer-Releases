@@ -83,7 +83,6 @@ public sealed class MetadataEditorWindow : Window
             Foreground = Brushes.Gainsboro
         });
         var artworkPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
-        _artworkPreview.Background = new SolidColorBrush(Color.FromRgb(43, 25, 32));
         _artworkPreview.Margin = new Thickness(0, 0, 12, 0);
         artworkPanel.Children.Add(_artworkPreview);
         var artworkButtons = new StackPanel { VerticalAlignment = VerticalAlignment.Center };

@@ -66,8 +66,8 @@ public sealed class MetadataService
                     var coverInfo = new FileInfo(metadata.ArtworkPath);
                     if (!coverInfo.Exists) throw new FileNotFoundException("Файл обложки не найден.", metadata.ArtworkPath);
                     if (coverInfo.Length > 20 * 1024 * 1024) throw new IOException("Размер обложки не должен превышать 20 МБ.");
-                    var extension = coverInfo.Extension.ToLowerInvariant();
-                    if (!new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp" }.Contains(extension))
+                    var coverExtension = coverInfo.Extension.ToLowerInvariant();
+                    if (!new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp" }.Contains(coverExtension))
                         throw new NotSupportedException("Поддерживаются обложки JPG, PNG, GIF и BMP.");
                     var newPicture = new TagLib.Picture(metadata.ArtworkPath)
                     {
