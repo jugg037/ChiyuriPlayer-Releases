@@ -1,6 +1,5 @@
 from pathlib import Path
 import hashlib
-import re
 
 ROOT = Path("app/src/main/java/com/chiyuri/player")
 
@@ -14,10 +13,11 @@ def replace_once(path: Path, old: str, new: str, label: str) -> None:
 
 def remove_redundant_media3_optin(path: Path) -> int:
     source = path.read_text(encoding="utf-8")
-    pattern = re.compile(r"(?m)^[ \\t]*@OptIn\\((?:androidx\\.media3\\.common\\.util\\.)?UnstableApi::class\\)\\n")
-    updated, count = pattern.subn("", source)
+    count = source.count("@OptIn(UnstableApi::class)\\n") + source.count("@OptIn(androidx.media3.common.util.UnstableApi::class)\\n")
+    source = source.replace("@OptIn(UnstableApi::class)\\n", "")
+    source = source.replace("@OptIn(androidx.media3.common.util.UnstableApi::class)\\n", "")
     if count:
-        path.write_text(updated, encoding="utf-8")
+        path.write_text(source, encoding="utf-8")
     return count
 
 # Remove Kotlin opt-in annotations that are ineffective for Media3's Java @UnstableApi.
@@ -33,7 +33,7 @@ for name, expected in expected_optins.items():
     if count not in (0, expected):
         raise SystemExit(f"patch_0482: unexpected @OptIn count in {name}: {count}, expected {expected}")
     source = (ROOT / name).read_text(encoding="utf-8")
-    if re.search(r"(?m)^\\s*@OptIn\\(.*UnstableApi::class\\)", source):
+    if "@OptIn(" in source and "UnstableApi::class" in source:
         raise SystemExit(f"patch_0482: redundant Kotlin @OptIn remains in {name}")
 
 updates = ROOT / "AppUpdates.kt"
